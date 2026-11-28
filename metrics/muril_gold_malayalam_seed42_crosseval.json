@@ -1,0 +1,72 @@
+{
+  "language": "malayalam",
+  "model": "google/muril-base-cased",
+  "hyperparams": {
+    "max_len": 128,
+    "batch_size": 16,
+    "epochs": 4,
+    "lr": 3e-05,
+    "seed": 42
+  },
+  "dev": {
+    "loss": 0.6,
+    "accuracy": 0.8433,
+    "macro_f1": 0.7682,
+    "weighted_f1": 0.8485,
+    "hope_f1": 0.6364,
+    "hope_precision": 0.5833,
+    "hope_recall": 0.7
+  },
+  "test": {
+    "loss": 0.5029,
+    "accuracy": 0.8684,
+    "macro_f1": 0.8077,
+    "weighted_f1": 0.8725,
+    "hope_f1": 0.6998,
+    "hope_precision": 0.6435,
+    "hope_recall": 0.7668,
+    "runtime": 1.7522,
+    "samples_per_second": 550.724,
+    "steps_per_second": 9.131,
+    "confusion_matrix": [
+      [
+        690,
+        82
+      ],
+      [
+        45,
+        148
+      ]
+    ]
+  },
+  "cross_evaluation": {
+    "gold_trained__gold_test": {
+      "loss": 0.5029,
+      "accuracy": 0.8684,
+      "macro_f1": 0.8077,
+      "weighted_f1": 0.8725,
+      "hope_f1": 0.6998,
+      "hope_precision": 0.6435,
+      "hope_recall": 0.7668,
+      "runtime": 1.7522,
+      "samples_per_second": 550.724,
+      "steps_per_second": 9.131,
+      "confusion_matrix": [
+        [
+          690,
+          82
+        ],
+        [
+          45,
+          148
+        ]
+      ]
+    },
+    "gold_trained__silver_test": {
+      "accuracy": 0.6092,
+      "macro_f1": 0.6074,
+      "hope_f1": 0.5814
+    },
+    "transfer_penalty": -0.2003
+  }
+}

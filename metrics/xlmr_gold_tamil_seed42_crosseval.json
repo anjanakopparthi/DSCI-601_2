@@ -1,0 +1,72 @@
+{
+  "language": "tamil",
+  "model": "xlm-roberta-base",
+  "hyperparams": {
+    "max_len": 128,
+    "batch_size": 16,
+    "epochs": 4,
+    "lr": 2e-05,
+    "seed": 42
+  },
+  "dev": {
+    "loss": 0.6401,
+    "accuracy": 0.6368,
+    "macro_f1": 0.6289,
+    "weighted_f1": 0.6364,
+    "hope_f1": 0.5749,
+    "hope_precision": 0.5795,
+    "hope_recall": 0.5703
+  },
+  "test": {
+    "loss": 0.6528,
+    "accuracy": 0.6318,
+    "macro_f1": 0.6271,
+    "weighted_f1": 0.6303,
+    "hope_f1": 0.5852,
+    "hope_precision": 0.6099,
+    "hope_recall": 0.5624,
+    "runtime": 2.8797,
+    "samples_per_second": 608.407,
+    "steps_per_second": 9.723,
+    "confusion_matrix": [
+      [
+        652,
+        291
+      ],
+      [
+        354,
+        455
+      ]
+    ]
+  },
+  "cross_evaluation": {
+    "gold_trained__gold_test": {
+      "loss": 0.6528,
+      "accuracy": 0.6318,
+      "macro_f1": 0.6271,
+      "weighted_f1": 0.6303,
+      "hope_f1": 0.5852,
+      "hope_precision": 0.6099,
+      "hope_recall": 0.5624,
+      "runtime": 2.8797,
+      "samples_per_second": 608.407,
+      "steps_per_second": 9.723,
+      "confusion_matrix": [
+        [
+          652,
+          291
+        ],
+        [
+          354,
+          455
+        ]
+      ]
+    },
+    "gold_trained__silver_test": {
+      "accuracy": 0.7646,
+      "macro_f1": 0.7253,
+      "hope_f1": 0.8292
+    },
+    "transfer_penalty": 0.0982
+  }
+}
