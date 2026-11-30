@@ -1,0 +1,72 @@
+{
+  "language": "english",
+  "model": "google/muril-base-cased",
+  "hyperparams": {
+    "max_len": 128,
+    "batch_size": 16,
+    "epochs": 4,
+    "lr": 2e-05,
+    "seed": 42
+  },
+  "dev": {
+    "loss": 0.6798,
+    "accuracy": 0.9226,
+    "macro_f1": 0.7892,
+    "weighted_f1": 0.925,
+    "hope_f1": 0.6215,
+    "hope_precision": 0.5812,
+    "hope_recall": 0.6679
+  },
+  "test": {
+    "loss": 0.7515,
+    "accuracy": 0.9171,
+    "macro_f1": 0.7572,
+    "weighted_f1": 0.9193,
+    "hope_f1": 0.5602,
+    "hope_precision": 0.5284,
+    "hope_recall": 0.596,
+    "runtime": 3.984,
+    "samples_per_second": 708.579,
+    "steps_per_second": 11.295,
+    "confusion_matrix": [
+      [
+        2440,
+        133
+      ],
+      [
+        101,
+        149
+      ]
+    ]
+  },
+  "cross_evaluation": {
+    "gold_trained__gold_test": {
+      "loss": 0.7515,
+      "accuracy": 0.9171,
+      "macro_f1": 0.7572,
+      "weighted_f1": 0.9193,
+      "hope_f1": 0.5602,
+      "hope_precision": 0.5284,
+      "hope_recall": 0.596,
+      "runtime": 3.984,
+      "samples_per_second": 708.579,
+      "steps_per_second": 11.295,
+      "confusion_matrix": [
+        [
+          2440,
+          133
+        ],
+        [
+          101,
+          149
+        ]
+      ]
+    },
+    "gold_trained__silver_test": {
+      "accuracy": 0.5326,
+      "macro_f1": 0.5307,
+      "hope_f1": 0.5008
+    },
+    "transfer_penalty": -0.2265
+  }
+}
