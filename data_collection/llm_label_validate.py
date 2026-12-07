@@ -235,6 +235,18 @@ def main():
     out_path.parent.mkdir(exist_ok=True)
     sample.to_csv(out_path, index=False)
 
+    meta_path = out_path.with_suffix(".meta.json")
+    json.dump({
+        "model": args.model,
+        "few_shot": args.few_shot,
+        "n": args.n,
+        "lang": args.lang,
+        "sample_random_state": 42,
+        "run_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "usable_rows": int((sample["llm_label"] != -1).sum()),
+    }, open(meta_path, "w"), indent=2)
+    print(f"Provenance -> {meta_path}")
+
     # --- agreement report ---
     from sklearn.metrics import (accuracy_score, cohen_kappa_score,
                                  confusion_matrix, f1_score)

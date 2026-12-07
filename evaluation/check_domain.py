@@ -133,44 +133,49 @@ def table(title, store):
               f"{100*r['tech']/r['n']:>12.1f}% {ratio:>8.2f}")
 
 
-corpus, sample, balance, sources = {}, {}, {}, {}
-for l in LANGS:
-    d, used = load(CORPUS[l])
-    if d is not None:
-        corpus[l] = profile(d["text"])
-        sources[l] = used
-        if d["label"].notna().any():
-            vc = d["label"].value_counts(normalize=True).sort_index()
-            balance[l] = ", ".join(f"{k}={100*v:.1f}%" for k, v in vc.items())
-    s, _ = load(SAMPLE[l])
-    if s is not None:
-        sample[l] = profile(s["text"])
+def main():
+    corpus, sample, balance, sources = {}, {}, {}, {}
+    for l in LANGS:
+        d, used = load(CORPUS[l])
+        if d is not None:
+            corpus[l] = profile(d["text"])
+            sources[l] = used
+            if d["label"].notna().any():
+                vc = d["label"].value_counts(normalize=True).sort_index()
+                balance[l] = ", ".join(f"{k}={100*v:.1f}%" for k, v in vc.items())
+        s, _ = load(SAMPLE[l])
+        if s is not None:
+            sample[l] = profile(s["text"])
 
-if not corpus:
-    sys.exit("no processed/ corpora found -- check the paths in CORPUS")
+    if not corpus:
+        sys.exit("no processed/ corpora found -- check the paths in CORPUS")
 
-print("Files read")
-for l in LANGS:
-    print(f"  {l:<11} {', '.join(sources.get(l, ['--']))}")
+    print("Files read")
+    for l in LANGS:
+        print(f"  {l:<11} {', '.join(sources.get(l, ['--']))}")
 
-table("FULL CORPUS (train + dev + test) -- lexicon prevalence", corpus)
-table("400-row LLM validation sample -- same measure, for comparison", sample)
+    table("FULL CORPUS (train + dev + test) -- lexicon prevalence", corpus)
+    table("400-row LLM validation sample -- same measure, for comparison", sample)
 
-print("\nScript, length and class balance (full corpus)\n")
-print(f"  {'language':<11} {'native':>8} {'romanized':>11} {'med chars':>11}   "
-      f"class balance")
-print("  " + "-" * 72)
-for l in LANGS:
-    r = corpus.get(l)
-    if not r:
-        continue
-    print(f"  {l:<11} {r['native']:>8} {r['romanized']:>11} {r['medlen']:>11}   "
-          f"{balance.get(l, '--')}")
+    print("\nScript, length and class balance (full corpus)\n")
+    print(f"  {'language':<11} {'native':>8} {'romanized':>11} {'med chars':>11}   "
+          f"class balance")
+    print("  " + "-" * 72)
+    for l in LANGS:
+        r = corpus.get(l)
+        if not r:
+            continue
+        print(f"  {l:<11} {r['native']:>8} {r['romanized']:>11} {r['medlen']:>11}   "
+              f"{balance.get(l, '--')}")
 
-print("\nTop Latin-script content words, full corpus "
-      "(stopwords and generic praise removed)\n")
-for l in LANGS:
-    r = corpus.get(l)
-    if not r:
-        continue
-    print(f"  {l}:\n    " + ", ".join(w for w, _ in r['toks'].most_common(25)) + "\n")
+    print("\nTop Latin-script content words, full corpus "
+          "(stopwords and generic praise removed)\n")
+    for l in LANGS:
+        r = corpus.get(l)
+        if not r:
+            continue
+        print(f"  {l}:\n    " + ", ".join(w for w, _ in r['toks'].most_common(25)) + "\n")
+
+
+if __name__ == "__main__":
+    main()
