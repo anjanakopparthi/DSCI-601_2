@@ -28,7 +28,7 @@ A Diagnostic Study of Hope Speech Detection\\in Low-Resource Languages}}
 \small Rochester Institute of Technology\\
 \small Advisor: Dr.\ Ashique KhudaBukhsh\\
 \small DSCI-601/602 Capstone}
-\date{\small November 23, 2026}
+\date{\small December 15, 2026}
 
 \begin{document}
 \maketitle
@@ -148,54 +148,48 @@ found Tamil to be the only language whose gold-trained model scores
 \paragraph{Origins of the task.}
 Hope speech detection was introduced by Palakodety, KhudaBukhsh and
 Carbonell \cite{palakodety2020}, who studied YouTube comments during the
-2019 India--Pakistan crisis and argued for automatically identifying
-user-generated content that can diffuse hostility. Their definition was
-deliberately narrow---content that de-escalates in a specific conflict---and
-their classifier was logistic regression over $n$-gram and lexical
-features.
+2019 India--Pakistan crisis and argued for automatically identifying content
+that can diffuse hostility. Their definition was deliberately
+narrow---content that de-escalates a specific conflict---and their
+classifier was logistic regression over $n$-gram features.
 
 \paragraph{HopeEDI and its broadening of the definition.}
 Chakravarthi \cite{chakravarthi2020} generalised the task to equality,
-diversity and inclusion, collecting $28{,}451$ English, $20{,}198$ Tamil
-and $10{,}705$ Malayalam YouTube comments. The definition given to
-annotators is substantially wider than Palakodety et al.'s: comments
-``that offer support, reassurance, suggestions, inspiration and insight,''
-qualifying on \emph{any} of several listed conditions. A journal extension
-\cite{chakravarthi2022} adds Kannada. Section~\ref{sec:domain} returns to
-this definition when scoping what my lexical profile measures.
+diversity and inclusion, collecting $28{,}451$ English, $20{,}198$ Tamil and
+$10{,}705$ Malayalam YouTube comments. The definition given to annotators is
+substantially wider: comments ``that offer support, reassurance,
+suggestions, inspiration and insight,'' qualifying on \emph{any} of several
+listed conditions. A journal extension \cite{chakravarthi2022} adds Kannada.
+Section~\ref{sec:domain} returns to this definition.
 
 \paragraph{Shared tasks and systems.}
 The dataset anchored a shared task at LT-EDI 2021
 \cite{chakravarthi2021findings}, dominated by fine-tuned multilingual
 transformers \cite{puranik2021,hossain2021}; the best system reported
-weighted F1 of $0.93$ for English, $0.83$ for Malayalam and $0.60$ for
-Tamil \cite{ghanghor2021}. That ordering is the phenomenon this paper
-investigates. Those are weighted scores, inflated by majority-class
+weighted F1 of $0.93$ for English, $0.83$ for Malayalam and $0.60$ for Tamil
+\cite{ghanghor2021}. That ordering is the phenomenon this paper
+investigates. Those weighted scores are inflated by majority-class
 performance under the English subset's imbalance, which is why later
-editions moved to macro F1 \cite{yadav2023}. I report macro F1 throughout.
+editions moved to macro F1 \cite{yadav2023}; I report macro F1 throughout.
 
 \paragraph{Re-analysis of the benchmark.}
-The closest prior work to mine is Yadav et al.\ \cite{yadav2023}, who
-re-analyse hope speech detection and show that classical models over good
-pretrained embeddings approach transformer performance. Their study is
-confined to the English subset, uses data augmentation to address class
-imbalance, and does not re-annotate or audit any data; it raises no
-question about label quality. To my knowledge, no prior work has audited
-HopeEDI's labels or measured the topical composition of its subsets.
+The closest prior work is Yadav et al.\ \cite{yadav2023}, who show that
+classical models over good pretrained embeddings approach transformer
+performance. Their study is confined to English, uses augmentation to
+address class imbalance, and does not re-annotate or audit any data. To my
+knowledge no prior work has audited HopeEDI's labels or measured the topical
+composition of its subsets.
 
-\paragraph{Multilingual encoders for Indian languages.}
-XLM-R \cite{conneau2020} is the standard multilingual baseline. MuRIL
+\paragraph{Encoders and adaptation.}
+XLM-R \cite{conneau2020} is the standard multilingual baseline; MuRIL
 \cite{khanuja2021} was pretrained on 17 Indian languages \emph{and on
 transliterated text}, the natural candidate if romanised code-mixing is the
-bottleneck. Comparing them tests whether script coverage explains the Tamil
-gap.
-
-\paragraph{Domain-adaptive pretraining.}
-Gururangan et al.\ \cite{gururangan2020} showed that continued
+bottleneck, so comparing them tests whether script coverage explains the
+Tamil gap. Gururangan et al.\ \cite{gururangan2020} showed that continued
 masked-language-model pretraining on in-domain text improves downstream
 performance, with gains largest when the target domain diverges from the
-pretraining corpus. I apply this to romanised Tamil YouTube comments, a
-domain poorly covered by either encoder.
+pretraining corpus; Section~\ref{sec:tapt} distinguishes their
+domain-adaptive setting from the task-adaptive one available here.
 
 \paragraph{Label quality in benchmarks.}
 A separate literature questions whether benchmark scores measure what they
@@ -204,9 +198,9 @@ in the test sets of ten widely used benchmarks and showed these can reverse
 model rankings; Bowman and Dahl \cite{bowman2021} argue that benchmark
 design, rather than model capacity, is often the binding constraint on
 measured progress. My contribution sits in this tradition, with a
-methodological addition: because I cannot read two of the three languages,
-I construct a blind, translation-mediated audit and validate the
-instrument on the language I can read.
+methodological addition: because I cannot read two of the three languages, I
+construct a blind, translation-mediated audit and validate the instrument on
+the language I can read.
 
 \begin{figure*}[t]
 \centering
@@ -273,14 +267,37 @@ models fairly, it compares each against a setting that may suit neither.
 The per-model grid of Section~\ref{sec:impl} replaced it, equalising budget
 instead of settings.
 
-\paragraph{Why the epoch budget was doubled.}
-Early stopping with patience $p$ under a budget of $E$ epochs can only fire
-when the best epoch is at or before $E - p$. The budget was raised twice:
-an initial four epochs with patience 2 was clearly insufficient, and the
-sweep used eight with patience 5. But with $E = 8$ and $p = 5$, only runs
+\paragraph{Epoch budget, and why stopping rarely fired.}
+\modified{Early stopping with patience $p$ under a budget of $E$ epochs can
+only fire when the best epoch is at or before $E - p$. The budget was raised
+twice: an initial four epochs with patience 2 was clearly insufficient, and
+the sweep used eight with patience 5. But with $E = 8$ and $p = 5$, only runs
 peaking by epoch 3 can stop early; three of twenty did, and the remaining
 seventeen terminated at the cap, which is indistinguishable from being cut
-short. Doubling the budget to 16 removes the ambiguity.
+short.}
+
+\new{Review raised precisely this point: a model should train until its
+development curve stops improving, with patience fixed in advance, rather
+than to a predetermined epoch count. The mechanism was in place
+throughout---every sweep run restored the checkpoint with the best
+development macro F1---but the budget and patience together rendered it
+nearly inert, which is the defect stated above rather than a different one.
+The setting is therefore corrected to $E = 12$ with $p = 3$, so that any run
+peaking by epoch 9 can stop of its own accord, and every run now reports the
+epochs it used, which distinguishes a genuine plateau from a truncation.}
+
+\new{The standing objection to longer training is cost, since all training here
+ran on free-tier GPU. That objection can be answered from the data rather
+than by assertion. Section~\ref{sec:overfit} reports the 16-epoch
+replication: development macro F1 peaked at epoch 13 for XLM-R and epoch 11
+for MuRIL, and test macro F1 moved by $+0.0004$---two to three times the
+compute for a difference two orders of magnitude inside the $0.0342$ seed
+spread. On this task the epoch budget is a lever on the bill, not on the
+result. Where dev-based stopping does pay for itself is failure: a run that
+collapses to a constant prediction holds development macro F1 flat at
+$0.3628$, so patience 3 terminates it after four epochs instead of letting
+it consume the budget, and both collapses reported in
+Section~\ref{sec:crosseval} would have been caught that way.}
 
 \subsection{Design decisions in the diagnostic phase}
 
@@ -306,8 +323,9 @@ differently from the guideline I used without being wrong. Each overturn is
 therefore adjudicated into \texttt{gold\_error}, \texttt{guideline} or
 \texttt{ambiguous}, and only the first contributes to the strict rate. This
 separates a finding from a disagreement: $13$ of Tamil's $38$ overturns
-were praise directed at the video's creator, which a looser guideline could
-legitimately call Hope, and those are excluded.
+were guideline differences---nine of them praise directed at the video's
+creator---which a looser guideline could legitimately call Hope, and those
+are excluded.
 
 \paragraph{Instruments with disjoint failure modes.}
 The audit depends on one annotator's judgement, the domain profile only on
@@ -356,9 +374,12 @@ AdamW with decoupled weight decay $0.01$, linear decay with $10\%$ warmup,
 mixed-precision training, and class-weighted cross-entropy computed from
 the training split. Evaluation runs once per epoch;
 \texttt{load\_best\_model\_at\_end} restores the checkpoint with the best
-development macro F1, and early stopping uses patience $5$. The learning
-rate grid is $\{1,2,3\}\times10^{-5}$ at seed $42$, with the dev-selected
-rate replicated at seeds $1234$ and $2026$.
+development macro F1, and early stopping uses patience $5$ \new{under a
+budget of eight epochs for the sweep; runs added after the sweep use a
+budget of twelve with patience $3$, for the reason set out in
+Section~\ref{sec:approach}, and report the epochs they consumed}. The
+learning rate grid is $\{1,2,3\}\times10^{-5}$ at seed $42$, with the
+dev-selected rate replicated at seeds $1234$ and $2026$.
 
 \paragraph{Layer 4: evaluation and audit.}
 Seven modules, grown from one. \texttt{build\_audit\_sheets.py} samples
@@ -387,6 +408,7 @@ on the main branch.
 I designed, ran and annotated every experiment reported here.
 
 \subsection{D1: the elimination chain}
+\label{sec:d1}
 
 \begin{table}[t]
 \centering
@@ -397,16 +419,15 @@ Language & Model & Macro F1 & Hope F1 \\
 \midrule
 Malayalam & XLM-R & $0.8101 \pm 0.0085$ & $0.707$ \\
 Malayalam & MuRIL & $0.8000 \pm 0.0107$ & $0.677$ \\
+\modified{English} & \modified{XLM-R} & \modified{$0.7727 \pm 0.0019$} & \modified{$0.591$} \\
 Tamil     & MuRIL & $0.6359 \pm 0.0008$ & $0.587$ \\
 Tamil     & XLM-R & $0.6164 \pm 0.0184$ & $0.564$ \\
-\midrule
-English$^\dagger$ & XLM-R & $0.7637$ & $0.575$ \\
 \bottomrule
 \end{tabular}
 \caption{Test macro F1, mean and standard deviation over three seeds at the
-dev-selected learning rate. $^\dagger$English was run once at a single
-learning rate and seed and did not receive the sweep protocol; it is
-reported for context and is not methodologically comparable.}
+dev-selected learning rate. \modified{English now carries the same protocol
+as the other two: the grid selected $1\times10^{-5}$ on development data and
+that rate was replicated at three seeds.}}
 \label{tab:d1}
 \end{table}
 
@@ -429,6 +450,16 @@ $0.6573$, $0.3628$, $0.6481$ for MuRIL; the middle MuRIL run collapsed to a
 constant prediction at the untrained floor, and excluding it the live rates
 agree to within $0.0092$. No rate buys performance: a run either works,
 landing near $0.65$, or fails entirely.
+
+\new{English, swept last, behaves differently. Its three rates give dev
+macro F1 of $0.7911$, $0.7899$ and $0.7465$, selecting $1\times10^{-5}$.
+Dev separates the top two by $0.0012$ while test separates them by $0.0137$,
+eleven times larger: the protocol resolved $3\times10^{-5}$ decisively and
+could not resolve the other two at all, which is the selection problem of
+Section~\ref{sec:overfit} appearing in the one language brought up to
+protocol last. Notably $3\times10^{-5}$ did not collapse on English as it
+did on Tamil; it merely trained badly, peaking at epoch 8 rather than 3.
+The collapse is a property of Tamil, not of the rate.}
 
 \begin{figure}[t]
 \centering
@@ -455,6 +486,7 @@ XLM-R and $-0.0094$ for MuRIL. Both runs stopped early of their own accord,
 at 13 and 11 epochs respectively.
 
 \subsection{Overfitting and learning rate}
+\label{sec:overfit}
 
 \begin{figure}[t]
 \centering
@@ -500,6 +532,7 @@ continuous and less variable than a thresholded F1, would have chosen epoch
 arbitrary at this resolution, and list the comparison as future work.
 
 \subsection{D2: domain-adaptive pretraining}
+\label{sec:dapt}
 
 Continued masked-language-model pretraining of MuRIL on $4{,}894$ romanised
 Tamil comments reduced held-out perplexity from $1472.97$ to $24.64$, a
@@ -527,6 +560,8 @@ score did not move.
 \subsection{D3: label audit}
 \label{sec:audit}
 
+\new{The audit measures; it does not revise. No label in HopeEDI was altered, and no model in this paper was trained on a corrected version of it. What the rates below estimate is the proportion of the dataset a second, blind reading would overturn---a property of the labels, reported as a measurement rather than applied as a fix.}
+
 \begin{table}[t]
 \centering
 \small
@@ -547,9 +582,11 @@ Judged indefensible & $6.3\%$ & $3.8\%$ & $29.2\%$ \\
 \quad 95\% CI & \footnotesize $4.2$--$18.3$ & \footnotesize $1.6$--$15.8$ & \footnotesize $22.0$--$41.9$ \\
 \bottomrule
 \end{tabular}
-\caption{\modified{Blind audit, cell-reweighted. $\kappa$ is Cohen's kappa:
+\caption{\modified{Blind audit, cell-reweighted. $\kappa$ is Cohen's kappa~\cite{cohen1960}:
 agreement after removing agreement expected by chance, where $1$ is perfect
-and $0$ is chance. English was re-audited on the repaired $400$-row pool;
+and $0$ is chance. \new{Rates are cell-reweighted to the pool while the
+intervals are Wilson intervals on the unweighted counts, so an interval is
+not centred on the rate above it.} English was re-audited on the repaired $400$-row pool;
 the ChatGPT, cross-vendor and self-agreement rows are new.}}
 \label{tab:audit}
 \end{table}
@@ -702,7 +739,7 @@ measurement confirms an impression rather than discovering one. They
 consist of English loanwords, which all three subsets code-mix heavily; the
 concern that this under-counts native script is answered by Malayalam,
 which has more native script than Tamil ($5{,}068$ against $2{,}844$
-native-majority comments) and scores thirty-seven times higher. The bias
+native-majority comments) and \modified{scores twelve times higher}. The bias
 runs opposite to the effect.
 
 
@@ -712,7 +749,8 @@ runs opposite to the effect.
 \caption{\new{Transfer penalty, mean $\pm$ one s.d.\ over seeds. Each bar
 is one gold-trained model scored on both test sets, so the difference is
 within-model. Shaded band is D1's seed spread ($\pm0.0342$). Negative is
-the expected cost of switching conventions.}}
+the expected cost of switching conventions. English ran at a single seed
+and carries no interval.}}
 \label{fig:cross}
 \end{figure}
 
@@ -735,6 +773,7 @@ time. The implication is that measured macro F1 here partly quantifies
 fidelity to annotation convention rather than detection of hope speech.
 
 \subsection{D4--D5: silver standard and cross-evaluation}
+\label{sec:crosseval}
 
 
 The silver standard (D4) consists of the comments I collected, labelled by an
@@ -759,18 +798,57 @@ TF-IDF with logistic regression shows the same inversion
 \new{Two configurations collapsed to a constant prediction at
 $3\times10^{-5}$ under this four-epoch budget---XLM-R on Tamil,
 reproducibly, and MuRIL on Malayalam for one seed of three---both landing on
-the same $0.3628$ development floor reported in Section~\ref{sec:results}.
+the same $0.3628$ development floor reported in Section~\ref{sec:d1}.
 Collapsed runs are excluded and reported, not retried at another rate.}
+
+\new{These runs used a fixed four-epoch budget without dev-based stopping,
+which is the weakest point in the protocol and the one the corrected setting
+of Section~\ref{sec:approach} addresses for future runs. It does not
+threaten the result here, for two reasons. The transfer penalty is a
+within-model quantity---one trained model scored on two test sets---so the
+budget, like the library version and the seed, is identical on both sides of
+the subtraction and cancels. And the only direct evidence available on
+whether budget moves the number says it does not: extending Tamil to sixteen
+epochs with best-epoch restoration changed test macro F1 by $0.0004$. A
+budget that cannot shift a within-language score by a thousandth cannot
+manufacture a $0.28$ swing between languages.}
 
 The inversion survives a bias working against it: because the silver
 labeller was prompted with HopeEDI's own labelled examples, its decisions
 are pulled toward HopeEDI's boundary, which should shrink every transfer
 penalty rather than reverse one. Tamil reverses regardless.
 
-\modified{Trained and tested on silver, XLM-R reaches $0.841$ on Tamil
-against $0.636$ gold-on-gold. Because the test sets differ I do not compare
-these directly; the claim rests on the $0.28$ swing in transfer penalty
-between Malayalam and Tamil, which holds that confound roughly constant.}
+\modified{Trained and tested on silver under the corrected recipe, XLM-R
+reaches $0.8586 \pm 0.0119$ on Malayalam, $0.8679 \pm 0.0022$ on English and
+$0.8467 \pm 0.0060$ on Tamil, each a mean over three seeds.}
+
+\new{Set against the gold-trained results these say something the transfer
+penalty states only indirectly. Under HopeEDI's labels the three languages
+span $0.194$ ($0.810$, $0.764$, $0.616$); under the second standard they
+span $0.021$, which is the size of a single language's seed noise
+(Figure~\ref{fig:gapstd}). Tamil
+trails Malayalam by $0.194$ under one convention and by $0.012$ under the
+other. Because the test sets differ I do not compare a language's gold score
+against its own silver score; the comparison is of the cross-language
+pattern \emph{within} each standard, and the convention is held constant
+inside each. If silver test sets were simply easier, all three languages
+would rise together and keep their ordering. Instead Tamil rises by $0.230$
+where Malayalam rises by $0.049$, and the ordering collapses. Tamil's
+interval tightens too, from $\pm0.0184$ on gold to $\pm0.0060$ on silver---
+as expected if what varied between runs was how much label noise each
+happened to fit.}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{figs/gap_by_standard.png}
+\caption{\new{Test macro F1 per language under each label standard, three
+seeds per bar. Each bar is scored on its own standard's test set, so the
+pair is not a like-for-like comparison; what the figure shows is the
+cross-language pattern \emph{within} each standard. The spread across
+languages falls from $0.194$ under HopeEDI's labels to $0.021$ under a
+consistent standard---the size of a single language's seed noise.}}
+\label{fig:gapstd}
+\end{figure}
 
 One observation needs no annotation at all. The same labeller, under the
 same guideline, called $11\%$ of HopeEDI's Tamil Hope and $65\%$ of the
@@ -778,31 +856,100 @@ Tamil I collected Hope---a six-fold gap between two corpora of Tamil
 YouTube comments, corroborating the domain finding.
 
 \paragraph{Limitations.}
-\modified{English has no sweep and no gold-trained MuRIL checkpoint, so it
-is absent from Figure~\ref{fig:cross}. The models behind that figure were
-retrained to the silver recipe, so their gold-test scores ($0.633$, $0.622$
-on Tamil) differ slightly from Table~\ref{tab:d1}.}
+\modified{The models behind Figure~\ref{fig:cross} were retrained to the
+silver recipe, so their gold-test scores ($0.633$, $0.622$ on Tamil) differ
+slightly from Table~\ref{tab:d1}. English's transfer penalty rests on a
+single seed, and MuRIL's silver cells on one seed per language.}
+
+\subsection{\texorpdfstring{\color{green}}{}D6: task-adaptive pretraining under the second standard}
+\label{sec:tapt}
+
+\new{D2 showed that domain-adaptive pretraining does not lift Tamil under
+the dataset's own labels. What it leaves open is whether continued
+pretraining helps once the labels are consistent.}
+
+\new{The two experiments adapt on different text, and the distinction
+matters. D2 adapted MuRIL on $4{,}894$ collected comments and fine-tuned on
+HopeEDI gold, so the adaptation corpus was disjoint from the task's training
+data: domain-adaptive pretraining in the sense of Gururangan et
+al.\ \cite{gururangan2020}. Here it is the silver training split itself,
+with silver development and test removed by normalised-text
+matching---\emph{task}-adaptive pretraining, a weaker intervention, and one
+forced rather than chosen: the collected corpus of $12{,}321$ comments was
+consumed entirely by the silver splits, leaving no additional unlabelled
+Tamil. Continued MLM training of XLM-R on the $9{,}756$ surviving rows cut
+held-out perplexity from $40.67$ to $18.04$, a $55.6\%$ reduction.}
+
+\new{Both arms were fine-tuned under one recipe---budget twelve, patience
+three, $2\times10^{-5}$---differing only in the starting checkpoint, at
+seeds $42$, $1234$ and $2026$. Because the arms share a seed the effect is
+taken pairwise, removing seed-level variation. The three paired effects are
+$+0.0106$, $-0.0039$ and $+0.0084$: a mean of $+0.0050 \pm 0.0078$, a
+seventh of the seed spread, with the sign reversing between seeds. An effect
+that changes direction across seeds is not a small real gain hidden by
+noise. This is a second null, under a different adaptation strategy and a
+different label standard from D2.}
+
+\new{The control arm is what makes it readable. Against the $0.841$ obtained
+earlier under a fixed four-epoch recipe, the seed-42 adapted model would
+have shown an apparent gain of $0.015$, mixing adaptation with the change of
+recipe---the confound Section~\ref{sec:crosseval} corrects for the
+cross-evaluation. What adaptation did buy is visible in the development
+curves: at seed $42$ the adapted model leads at epoch one by $0.018$, both
+arms peak at epoch three, and the gap at the peak is $0.008$. A faster
+start, not a higher ceiling.}
+
+\subsection{\texorpdfstring{\color{green}}{}Statistical significance}
+\label{sec:stats}
+
+\new{Three seeds per cell is a small sample, so tests are reported with
+their limitations attached rather than as decisive evidence.}
+
+\new{The task-adaptive effect of Section~\ref{sec:tapt} is tested pairwise,
+since both arms share each seed: $t(2) = 1.11$, $p = 0.38$, with a $95\%$
+confidence interval of $[-0.0145, +0.0245]$ containing zero. The null is
+therefore an interval, not an absence of evidence: it excludes any effect
+larger than roughly two thirds of the measured seed spread.}
+
+\new{The claim that Tamil's transfer penalty differs in sign from
+Malayalam's is tested between languages rather than against zero: Welch's
+$t = 28.3$, $p = 0.0006$ for MuRIL. Testing Tamil's penalty against zero
+alone would return $t \approx 70$, and I decline that statistic for the
+reason given in Section~\ref{sec:dapt}: its denominator is the spread
+across seeds at one fixed learning rate, which understates genuine
+run-to-run variation. The between-language contrast is the comparison the
+claim actually makes, and it is the one tested.}
+
+\new{The choice of XLM-R over MuRIL is tested per language on the
+silver-trained row, three seeds each. XLM-R leads by $0.0296$ on Malayalam
+($t = 4.05$, $p = 0.038$), $0.0231$ on English ($t = 5.16$, $p = 0.025$) and
+$0.0326$ on Tamil ($t = 7.95$, $p = 0.003$). Sample size is what makes these
+readable rather than the effects being large: at two seeds the English
+comparison returned $p = 0.185$ on a gap of $0.0213$, and the third seed
+moved it to $p = 0.025$ on a gap of $0.0231$. The effect barely changed; the
+power to detect it did.}
 
 \section{Future Work}
 \label{sec:future}
 
-\modified{Three research items remain; the final report and code release
-follow 10--15 December. \textbf{Bring English up to protocol:} it never
-received the learning-rate sweep, so it has no dev-selected rate, no
-gold-trained MuRIL checkpoint and no place in Figure~\ref{fig:cross};
-running the sweep would remove the dagger from Table~\ref{tab:d1} and
-complete the cross-evaluation. \textbf{Recruit a second human annotator:}
+\modified{Three research items remain beyond this report.} \textbf{Recruit a second human annotator:}
 self-agreement and a second vendor bound what one reader's inconsistency can
 explain, but neither replaces a second person, and one would let the
 indefensible rate carry an inter-annotator figure rather than a threshold
-caveat. \textbf{Reselect checkpoints on development loss:} re-evaluate the stored
-checkpoints under loss-based selection, resolving the arbitrary choice noted
-in Section~\ref{sec:results}.}
+caveat. \textbf{Reselect checkpoints on development loss:} re-evaluate the
+stored checkpoints under loss-based selection, resolving the arbitrary
+choice noted in Section~\ref{sec:overfit}.
+
+\new{\textbf{Adapt on a corpus that is not the task's own:} D6's null is
+bounded by the fact that no unlabelled Tamil remained outside the silver
+splits, so only task-adaptive pretraining could be tested. Whether
+domain-adaptive pretraining at scale lifts Tamil under consistent labels is
+untested, and answering it needs a corpus still to be collected.}
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-Five of six deliverables are complete and the sixth is in progress. The
+\modified{All six deliverables are complete.} The
 Tamil ceiling on HopeEDI is not a property of the models: seven approaches
 sharing almost no implementation converge within $0.04$ macro F1, a frozen
 encoder matches full fine-tuning, and a sixty-fold improvement in perplexity
@@ -815,7 +962,7 @@ $44.4\%$ Hope rate; and a gold-trained Tamil model preferring the second
 label standard in both model families.} Effort on stronger encoders here is
 unlikely to be recovered, and reported scores partly measure annotation
 convention rather than hope speech. The task is learnable: the same
-architecture reaches $0.841$ on consistent Tamil labels.
+architecture reaches $0.847$ on consistent Tamil labels.
 
 \begin{thebibliography}{14}
 \small
