@@ -1,0 +1,272 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>finalize_audit &mdash; Multilingual Hope Speech Detection 2.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=60dbed4a"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Multilingual Hope Speech Detection
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"></div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Multilingual Hope Speech Detection</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">finalize_audit</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for finalize_audit</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;Fold the adjudication verdicts back into the noise-rate estimate.</span>
+
+<span class="sd">Usage::</span>
+
+<span class="sd">        python evaluation/finalize_audit.py english</span>
+
+<span class="sd">Reads::</span>
+
+<span class="sd">        metrics/audit_disagreements_&lt;lang&gt;.csv   (verdict column filled in)</span>
+<span class="sd">        metrics/audit_scored_&lt;lang&gt;.json         (pool and sample sizes)</span>
+
+<span class="sd">Writes::</span>
+
+<span class="sd">        metrics/audit_verdicts_&lt;lang&gt;.csv        backup, so a stray re-run of</span>
+<span class="sd">                                                 score_audit.py cannot destroy</span>
+<span class="sd">                                                 the hand-entered verdicts</span>
+<span class="sd">        metrics/audit_final_&lt;lang&gt;.json</span>
+
+<span class="sd">Produces three nested rates rather than one, because they answer three</span>
+<span class="sd">different objections::</span>
+
+<span class="sd">  strict     gold_error only.  Cannot be explained away as a guideline</span>
+<span class="sd">             difference, so this is the defensible headline.</span>
+<span class="sd">  defensible strict + guideline.  Everything a careful annotator would</span>
+<span class="sd">             relabel, whatever the reason.</span>
+<span class="sd">  all        every overturn, ambiguous included.  The upper bound, and the</span>
+<span class="sd">             figure score_audit.py already reported.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">math</span><span class="o">,</span><span class="w"> </span><span class="nn">shutil</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">ROOT</span>     <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">VERDICTS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;gold_error&quot;</span><span class="p">,</span> <span class="s2">&quot;guideline&quot;</span><span class="p">,</span> <span class="s2">&quot;ambiguous&quot;</span><span class="p">]</span>
+
+<div class="viewcode-block" id="wilson">
+<a class="viewcode-back" href="../index.html#finalize_audit.wilson">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">wilson</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mf">1.96</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Wilson score interval for a binomial proportion.</span>
+
+<span class="sd">    Preferred to the normal approximation because several audit cells have</span>
+<span class="sd">    small counts or proportions near zero, where the normal interval can</span>
+<span class="sd">    run below zero.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        k: Number of successes.</span>
+<span class="sd">        n: Number of trials.</span>
+<span class="sd">        z: Standard normal quantile; 1.96 gives a 95% interval.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The ``(lower, upper)`` bounds, clipped to [0, 1], or ``(nan, nan)``</span>
+<span class="sd">        when ``n`` is zero.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="s2">&quot;nan&quot;</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="s2">&quot;nan&quot;</span><span class="p">))</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="p">(</span><span class="n">k</span> <span class="o">+</span> <span class="n">z</span> <span class="o">*</span> <span class="n">z</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">n</span> <span class="o">+</span> <span class="n">z</span> <span class="o">*</span> <span class="n">z</span><span class="p">)</span>
+    <span class="n">h</span> <span class="o">=</span> <span class="n">z</span> <span class="o">/</span> <span class="p">(</span><span class="n">n</span> <span class="o">+</span> <span class="n">z</span> <span class="o">*</span> <span class="n">z</span><span class="p">)</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">k</span> <span class="o">*</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span> <span class="o">/</span> <span class="n">n</span> <span class="o">+</span> <span class="n">z</span> <span class="o">*</span> <span class="n">z</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">c</span> <span class="o">-</span> <span class="n">h</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">c</span> <span class="o">+</span> <span class="n">h</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="pct">
+<a class="viewcode-back" href="../index.html#finalize_audit.pct">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pct</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Format a rate as a percentage for the audit tables.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        x: A rate in [0, 1], or NaN when the cell has no data.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The value as a right-aligned percentage, or ``&quot;n/a&quot;`` for NaN.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="s2">&quot;   n/a&quot;</span> <span class="k">if</span> <span class="n">x</span> <span class="o">!=</span> <span class="n">x</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2">%&quot;</span></div>
+
+
+
+<div class="viewcode-block" id="main">
+<a class="viewcode-back" href="../index.html#finalize_audit.main">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">lang</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Fold the adjudication verdicts back into the noise-rate estimate.</span>
+
+<span class="sd">    Backs up the verdict file before touching it, then recomputes the</span>
+<span class="sd">    indefensible-label rate per cell and combines the cells at their pool</span>
+<span class="sd">    shares, so the reported rate reflects the sampling design rather than</span>
+<span class="sd">    the raw sheet proportions. Confidence bounds are combined the same way.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        lang: Language key, one of ``english``, ``tamil``, ``malayalam``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">src</span> <span class="o">=</span> <span class="n">ROOT</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;metrics/audit_disagreements_</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">.csv&quot;</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8-sig&quot;</span><span class="p">)</span>
+
+    <span class="c1"># back the verdicts up before anything else can clobber them</span>
+    <span class="n">bak</span> <span class="o">=</span> <span class="n">ROOT</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;metrics/audit_verdicts_</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">.csv&quot;</span>
+    <span class="n">shutil</span><span class="o">.</span><span class="n">copyfile</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">bak</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="s2">&quot;verdict&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">d</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="s2">&quot;ERROR: no &#39;verdict&#39; column in &quot;</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">src</span><span class="p">))</span>
+    <span class="n">d</span><span class="p">[</span><span class="s2">&quot;verdict&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="s2">&quot;verdict&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+
+    <span class="n">blank</span> <span class="o">=</span> <span class="nb">int</span><span class="p">((</span><span class="n">d</span><span class="p">[</span><span class="s2">&quot;verdict&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+    <span class="k">if</span> <span class="n">blank</span><span class="p">:</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;ERROR: </span><span class="si">{</span><span class="n">blank</span><span class="si">}</span><span class="s2"> rows have an empty verdict. Fill them in first.&quot;</span><span class="p">)</span>
+    <span class="n">bad</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s2">&quot;verdict&quot;</span><span class="p">])</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">VERDICTS</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">bad</span><span class="p">:</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;ERROR: unrecognised verdicts </span><span class="si">{</span><span class="n">bad</span><span class="si">}</span><span class="s2">. Allowed: </span><span class="si">{</span><span class="n">VERDICTS</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="n">scored</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="n">ROOT</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;metrics/audit_scored_</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">.json&quot;</span><span class="p">))</span>
+    <span class="n">N</span><span class="p">,</span> <span class="n">nA</span><span class="p">,</span> <span class="n">nD</span> <span class="o">=</span> <span class="n">scored</span><span class="p">[</span><span class="s2">&quot;pool_usable&quot;</span><span class="p">],</span> <span class="n">scored</span><span class="p">[</span><span class="s2">&quot;pool_agree&quot;</span><span class="p">],</span> <span class="n">scored</span><span class="p">[</span><span class="s2">&quot;pool_disagree&quot;</span><span class="p">]</span>
+    <span class="n">mA</span> <span class="o">=</span> <span class="n">scored</span><span class="p">[</span><span class="s2">&quot;cells&quot;</span><span class="p">][</span><span class="s2">&quot;agree&quot;</span><span class="p">][</span><span class="s2">&quot;sampled&quot;</span><span class="p">]</span>
+    <span class="n">mD</span> <span class="o">=</span> <span class="n">scored</span><span class="p">[</span><span class="s2">&quot;cells&quot;</span><span class="p">][</span><span class="s2">&quot;disagree&quot;</span><span class="p">][</span><span class="s2">&quot;sampled&quot;</span><span class="p">]</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">=== </span><span class="si">{</span><span class="n">lang</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span><span class="si">}</span><span class="s2"> ===  </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">d</span><span class="p">)</span><span class="si">}</span><span class="s2"> overturns adjudicated&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">  </span><span class="si">{</span><span class="s1">&#39;verdict&#39;</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;agree&#39;</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;disagree&#39;</span><span class="si">:</span><span class="s2">&gt;9</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;total&#39;</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  &quot;</span> <span class="o">+</span> <span class="s2">&quot;-&quot;</span> <span class="o">*</span> <span class="mi">38</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">VERDICTS</span><span class="p">:</span>
+        <span class="n">s</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="n">d</span><span class="p">[</span><span class="s2">&quot;verdict&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">v</span><span class="p">]</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">int</span><span class="p">((</span><span class="n">s</span><span class="p">[</span><span class="s1">&#39;cell&#39;</span><span class="p">]</span><span class="o">==</span><span class="s1">&#39;agree&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}</span><span class="s2"> &quot;</span>
+              <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">int</span><span class="p">((</span><span class="n">s</span><span class="p">[</span><span class="s1">&#39;cell&#39;</span><span class="p">]</span><span class="o">==</span><span class="s1">&#39;disagree&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span><span class="si">:</span><span class="s2">&gt;9</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  &quot;</span> <span class="o">+</span> <span class="s2">&quot;-&quot;</span> <span class="o">*</span> <span class="mi">38</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="s1">&#39;ALL&#39;</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">int</span><span class="p">((</span><span class="n">d</span><span class="p">[</span><span class="s1">&#39;cell&#39;</span><span class="p">]</span><span class="o">==</span><span class="s1">&#39;agree&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">int</span><span class="p">((</span><span class="n">d</span><span class="p">[</span><span class="s1">&#39;cell&#39;</span><span class="p">]</span><span class="o">==</span><span class="s1">&#39;disagree&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span><span class="si">:</span><span class="s2">&gt;9</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">d</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="n">bands</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;strict&quot;</span><span class="p">:</span>     <span class="p">[</span><span class="s2">&quot;gold_error&quot;</span><span class="p">],</span>
+             <span class="s2">&quot;defensible&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;gold_error&quot;</span><span class="p">,</span> <span class="s2">&quot;guideline&quot;</span><span class="p">],</span>
+             <span class="s2">&quot;all&quot;</span><span class="p">:</span>        <span class="n">VERDICTS</span><span class="p">}</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">  </span><span class="si">{</span><span class="s1">&#39;band&#39;</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;agree cell&#39;</span><span class="si">:</span><span class="s2">&gt;11</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;disagree cell&#39;</span><span class="si">:</span><span class="s2">&gt;14</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;pool rate&#39;</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">   95% CI&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  &quot;</span> <span class="o">+</span> <span class="s2">&quot;-&quot;</span> <span class="o">*</span> <span class="mi">68</span><span class="p">)</span>
+
+    <span class="n">final</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">keep</span> <span class="ow">in</span> <span class="n">bands</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">s</span>  <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="n">d</span><span class="p">[</span><span class="s2">&quot;verdict&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">keep</span><span class="p">)]</span>
+        <span class="n">kA</span> <span class="o">=</span> <span class="nb">int</span><span class="p">((</span><span class="n">s</span><span class="p">[</span><span class="s2">&quot;cell&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;agree&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+        <span class="n">kD</span> <span class="o">=</span> <span class="nb">int</span><span class="p">((</span><span class="n">s</span><span class="p">[</span><span class="s2">&quot;cell&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;disagree&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+        <span class="n">rA</span><span class="p">,</span> <span class="n">rD</span> <span class="o">=</span> <span class="n">kA</span> <span class="o">/</span> <span class="n">mA</span><span class="p">,</span> <span class="n">kD</span> <span class="o">/</span> <span class="n">mD</span>
+        <span class="n">loA</span><span class="p">,</span> <span class="n">hiA</span> <span class="o">=</span> <span class="n">wilson</span><span class="p">(</span><span class="n">kA</span><span class="p">,</span> <span class="n">mA</span><span class="p">)</span>
+        <span class="n">loD</span><span class="p">,</span> <span class="n">hiD</span> <span class="o">=</span> <span class="n">wilson</span><span class="p">(</span><span class="n">kD</span><span class="p">,</span> <span class="n">mD</span><span class="p">)</span>
+
+        <span class="n">wA</span><span class="p">,</span> <span class="n">wD</span> <span class="o">=</span> <span class="n">nA</span> <span class="o">/</span> <span class="n">N</span><span class="p">,</span> <span class="n">nD</span> <span class="o">/</span> <span class="n">N</span>
+        <span class="n">rate</span> <span class="o">=</span> <span class="n">wA</span> <span class="o">*</span> <span class="n">rA</span> <span class="o">+</span> <span class="n">wD</span> <span class="o">*</span> <span class="n">rD</span>
+        <span class="n">lo</span>   <span class="o">=</span> <span class="n">wA</span> <span class="o">*</span> <span class="n">loA</span> <span class="o">+</span> <span class="n">wD</span> <span class="o">*</span> <span class="n">loD</span>
+        <span class="n">hi</span>   <span class="o">=</span> <span class="n">wA</span> <span class="o">*</span> <span class="n">hiA</span> <span class="o">+</span> <span class="n">wD</span> <span class="o">*</span> <span class="n">hiD</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">kA</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">mA</span><span class="si">}</span><span class="s1">&#39;</span><span class="si">:</span><span class="s2">&gt;11</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">kD</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">mD</span><span class="si">}</span><span class="s1">&#39;</span><span class="si">:</span><span class="s2">&gt;14</span><span class="si">}</span><span class="s2"> &quot;</span>
+              <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">pct</span><span class="p">(</span><span class="n">rate</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">   [</span><span class="si">{</span><span class="n">pct</span><span class="p">(</span><span class="n">lo</span><span class="p">)</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">pct</span><span class="p">(</span><span class="n">hi</span><span class="p">)</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">)</span>
+
+        <span class="n">final</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">agree</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">k</span><span class="o">=</span><span class="n">kA</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="n">mA</span><span class="p">,</span> <span class="n">rate</span><span class="o">=</span><span class="n">rA</span><span class="p">,</span> <span class="n">ci</span><span class="o">=</span><span class="p">[</span><span class="n">loA</span><span class="p">,</span> <span class="n">hiA</span><span class="p">]),</span>
+                           <span class="n">disagree</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">k</span><span class="o">=</span><span class="n">kD</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="n">mD</span><span class="p">,</span> <span class="n">rate</span><span class="o">=</span><span class="n">rD</span><span class="p">,</span> <span class="n">ci</span><span class="o">=</span><span class="p">[</span><span class="n">loD</span><span class="p">,</span> <span class="n">hiD</span><span class="p">]),</span>
+                           <span class="n">pool_rate</span><span class="o">=</span><span class="n">rate</span><span class="p">,</span> <span class="n">pool_ci</span><span class="o">=</span><span class="p">[</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">])</span>
+
+    <span class="n">st</span><span class="p">,</span> <span class="n">al</span> <span class="o">=</span> <span class="n">final</span><span class="p">[</span><span class="s2">&quot;strict&quot;</span><span class="p">],</span> <span class="n">final</span><span class="p">[</span><span class="s2">&quot;all&quot;</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">  -&gt; </span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="n">st</span><span class="p">[</span><span class="s1">&#39;pool_rate&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">% of labels are indefensible &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;(95% CI </span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="n">st</span><span class="p">[</span><span class="s1">&#39;pool_ci&#39;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="n">st</span><span class="p">[</span><span class="s1">&#39;pool_ci&#39;</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">%)&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;     </span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="n">al</span><span class="p">[</span><span class="s1">&#39;pool_rate&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">% would be relabelled by a careful &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;annotator (upper bound)&quot;</span><span class="p">)</span>
+
+    <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">lang</span><span class="o">=</span><span class="n">lang</span><span class="p">,</span> <span class="n">n_overturns</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">d</span><span class="p">),</span>
+                   <span class="n">verdict_counts</span><span class="o">=</span><span class="n">d</span><span class="p">[</span><span class="s2">&quot;verdict&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">()</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span>
+                   <span class="n">pool_usable</span><span class="o">=</span><span class="n">N</span><span class="p">,</span> <span class="n">pool_agree</span><span class="o">=</span><span class="n">nA</span><span class="p">,</span> <span class="n">pool_disagree</span><span class="o">=</span><span class="n">nD</span><span class="p">,</span>
+                   <span class="n">kappa_vs_gold</span><span class="o">=</span><span class="n">scored</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;kappa_vs_gold&quot;</span><span class="p">),</span>
+                   <span class="n">kappa_vs_llm</span><span class="o">=</span><span class="n">scored</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;kappa_vs_llm&quot;</span><span class="p">),</span>
+                   <span class="n">bands</span><span class="o">=</span><span class="n">final</span><span class="p">),</span>
+              <span class="nb">open</span><span class="p">(</span><span class="n">ROOT</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;metrics/audit_final_</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">.json&quot;</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">  verdict backup -&gt; metrics/audit_verdicts_</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">.csv&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  results        -&gt; metrics/audit_final_</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">.json</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="s2">&quot;usage: python evaluation/finalize_audit.py {english|tamil|malayalam}&quot;</span><span class="p">)</span>
+    <span class="n">main</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Anjana Kopparthi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

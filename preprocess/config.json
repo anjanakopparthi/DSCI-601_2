@@ -1,6 +1,6 @@
 {
-  "initial_data_dir": "initial_data",
-  "processed_dir": "processed_data",
+  "data_dir": "data",
+  "processed_dir": "processed",
   "languages": {
     "english": {
       "train_file": "english_hope_train.csv",

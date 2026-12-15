@@ -1,0 +1,457 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>filter_corpus &mdash; Multilingual Hope Speech Detection 2.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=60dbed4a"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Multilingual Hope Speech Detection
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"></div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Multilingual Hope Speech Detection</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">filter_corpus</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for filter_corpus</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Filter and clean a scraped YouTube comment corpus (multi-language).</span>
+
+<span class="sd">Reads data_collection/collected/{lang}_comments_raw.csv (from</span>
+<span class="sd">fetch_comments.py) and produces a cleaned, deduplicated corpus for that</span>
+<span class="sd">language:</span>
+
+<span class="sd">    data_collection/collected/{lang}_corpus_clean.csv   (columns: text, kind)</span>
+
+<span class="sd">Per-language keep rules:</span>
+<span class="sd">    english   : Latin-script text that looks like English (stopword evidence);</span>
+<span class="sd">                text not matching the target language is excluded. kind=&quot;english&quot;</span>
+<span class="sd">    tamil     : native Tamil script / mixed / romanized Tamil (lexicon +</span>
+<span class="sd">                Tamil suffix morphology). kinds: native|mixed|romanized</span>
+<span class="sd">    malayalam : native Malayalam script / mixed / romanized Malayalam</span>
+<span class="sd">                (&quot;Manglish&quot;, lexicon + suffix morphology). same kinds</span>
+
+<span class="sd">Cleaning matches the supervised pipeline: URLs and @mentions removed,</span>
+<span class="sd">&#39;#tag&#39; -&gt; &#39;tag&#39;, video timestamps removed, whitespace collapsed;</span>
+<span class="sd">punctuation/emoji/case preserved.</span>
+
+<span class="sd">Usage (from anywhere):</span>
+<span class="sd">    $ python data_collection/filter_corpus.py --lang english</span>
+<span class="sd">    $ python data_collection/filter_corpus.py --lang tamil</span>
+<span class="sd">    $ python data_collection/filter_corpus.py --lang malayalam</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">HERE</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span>
+
+<span class="c1"># --- cleaning (mirrors preprocess/preprocess_all.py) ---</span>
+<span class="n">URL_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;(?:https?://|www\.)\S+&quot;</span><span class="p">)</span>
+<span class="n">MENTION_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;@\w+&quot;</span><span class="p">)</span>
+<span class="n">HASH_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;#(\w+)&quot;</span><span class="p">)</span>
+<span class="n">WS_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\s+&quot;</span><span class="p">)</span>
+<span class="n">TIMESTAMP_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\b\d{1,2}:\d</span><span class="si">{2}</span><span class="s2">(?::\d</span><span class="si">{2}</span><span class="s2">)?\b&quot;</span><span class="p">)</span>
+
+<span class="n">LETTER_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[^\W\d_]&quot;</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">UNICODE</span><span class="p">)</span>
+<span class="n">LATIN_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[A-Za-z]&quot;</span><span class="p">)</span>
+<span class="n">TAMIL_CHAR_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[\u0B80-\u0BFF]&quot;</span><span class="p">)</span>
+<span class="n">MALAYALAM_CHAR_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[\u0D00-\u0D7F]&quot;</span><span class="p">)</span>
+
+<span class="n">ENGLISH_STOPWORDS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;the&quot;</span><span class="p">,</span> <span class="s2">&quot;is&quot;</span><span class="p">,</span> <span class="s2">&quot;are&quot;</span><span class="p">,</span> <span class="s2">&quot;was&quot;</span><span class="p">,</span> <span class="s2">&quot;were&quot;</span><span class="p">,</span> <span class="s2">&quot;and&quot;</span><span class="p">,</span> <span class="s2">&quot;or&quot;</span><span class="p">,</span> <span class="s2">&quot;of&quot;</span><span class="p">,</span> <span class="s2">&quot;to&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span> <span class="s2">&quot;on&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;for&quot;</span><span class="p">,</span> <span class="s2">&quot;with&quot;</span><span class="p">,</span> <span class="s2">&quot;this&quot;</span><span class="p">,</span> <span class="s2">&quot;that&quot;</span><span class="p">,</span> <span class="s2">&quot;you&quot;</span><span class="p">,</span> <span class="s2">&quot;your&quot;</span><span class="p">,</span> <span class="s2">&quot;it&quot;</span><span class="p">,</span> <span class="s2">&quot;its&quot;</span><span class="p">,</span> <span class="s2">&quot;very&quot;</span><span class="p">,</span> <span class="s2">&quot;so&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;have&quot;</span><span class="p">,</span> <span class="s2">&quot;has&quot;</span><span class="p">,</span> <span class="s2">&quot;will&quot;</span><span class="p">,</span> <span class="s2">&quot;would&quot;</span><span class="p">,</span> <span class="s2">&quot;can&quot;</span><span class="p">,</span> <span class="s2">&quot;could&quot;</span><span class="p">,</span> <span class="s2">&quot;should&quot;</span><span class="p">,</span> <span class="s2">&quot;a&quot;</span><span class="p">,</span> <span class="s2">&quot;an&quot;</span><span class="p">,</span> <span class="s2">&quot;i&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;im&quot;</span><span class="p">,</span> <span class="s2">&quot;me&quot;</span><span class="p">,</span> <span class="s2">&quot;my&quot;</span><span class="p">,</span> <span class="s2">&quot;we&quot;</span><span class="p">,</span> <span class="s2">&quot;our&quot;</span><span class="p">,</span> <span class="s2">&quot;he&quot;</span><span class="p">,</span> <span class="s2">&quot;she&quot;</span><span class="p">,</span> <span class="s2">&quot;they&quot;</span><span class="p">,</span> <span class="s2">&quot;his&quot;</span><span class="p">,</span> <span class="s2">&quot;her&quot;</span><span class="p">,</span> <span class="s2">&quot;be&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;been&quot;</span><span class="p">,</span> <span class="s2">&quot;do&quot;</span><span class="p">,</span> <span class="s2">&quot;does&quot;</span><span class="p">,</span> <span class="s2">&quot;did&quot;</span><span class="p">,</span> <span class="s2">&quot;not&quot;</span><span class="p">,</span> <span class="s2">&quot;no&quot;</span><span class="p">,</span> <span class="s2">&quot;but&quot;</span><span class="p">,</span> <span class="s2">&quot;if&quot;</span><span class="p">,</span> <span class="s2">&quot;as&quot;</span><span class="p">,</span> <span class="s2">&quot;at&quot;</span><span class="p">,</span> <span class="s2">&quot;by&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;from&quot;</span><span class="p">,</span> <span class="s2">&quot;up&quot;</span><span class="p">,</span> <span class="s2">&quot;out&quot;</span><span class="p">,</span> <span class="s2">&quot;all&quot;</span><span class="p">,</span> <span class="s2">&quot;just&quot;</span><span class="p">,</span> <span class="s2">&quot;what&quot;</span><span class="p">,</span> <span class="s2">&quot;when&quot;</span><span class="p">,</span> <span class="s2">&quot;how&quot;</span><span class="p">,</span> <span class="s2">&quot;who&quot;</span><span class="p">,</span> <span class="s2">&quot;why&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;there&quot;</span><span class="p">,</span> <span class="s2">&quot;here&quot;</span><span class="p">,</span> <span class="s2">&quot;one&quot;</span><span class="p">,</span> <span class="s2">&quot;get&quot;</span><span class="p">,</span> <span class="s2">&quot;got&quot;</span><span class="p">,</span> <span class="s2">&quot;like&quot;</span><span class="p">,</span> <span class="s2">&quot;love&quot;</span><span class="p">,</span> <span class="s2">&quot;never&quot;</span><span class="p">,</span> <span class="s2">&quot;give&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;keep&quot;</span><span class="p">,</span> <span class="s2">&quot;going&quot;</span><span class="p">,</span> <span class="s2">&quot;thank&quot;</span><span class="p">,</span> <span class="s2">&quot;thanks&quot;</span><span class="p">,</span> <span class="s2">&quot;god&quot;</span><span class="p">,</span> <span class="s2">&quot;people&quot;</span><span class="p">,</span> <span class="s2">&quot;life&quot;</span><span class="p">,</span> <span class="s2">&quot;time&quot;</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">TAMIL_ROMANIZED_LEXICON</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;nambikkai&quot;</span><span class="p">,</span> <span class="s2">&quot;nambikkaiya&quot;</span><span class="p">,</span> <span class="s2">&quot;vazhkai&quot;</span><span class="p">,</span> <span class="s2">&quot;valkai&quot;</span><span class="p">,</span> <span class="s2">&quot;vazhkaila&quot;</span><span class="p">,</span> <span class="s2">&quot;nanba&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;nanbargal&quot;</span><span class="p">,</span> <span class="s2">&quot;thala&quot;</span><span class="p">,</span> <span class="s2">&quot;thalaiva&quot;</span><span class="p">,</span> <span class="s2">&quot;anna&quot;</span><span class="p">,</span> <span class="s2">&quot;anne&quot;</span><span class="p">,</span> <span class="s2">&quot;akka&quot;</span><span class="p">,</span> <span class="s2">&quot;semma&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;vera&quot;</span><span class="p">,</span> <span class="s2">&quot;level&quot;</span><span class="p">,</span> <span class="s2">&quot;mass&quot;</span><span class="p">,</span> <span class="s2">&quot;padam&quot;</span><span class="p">,</span> <span class="s2">&quot;pathi&quot;</span><span class="p">,</span> <span class="s2">&quot;romba&quot;</span><span class="p">,</span> <span class="s2">&quot;rombha&quot;</span><span class="p">,</span> <span class="s2">&quot;iruku&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;irukku&quot;</span><span class="p">,</span> <span class="s2">&quot;illa&quot;</span><span class="p">,</span> <span class="s2">&quot;illai&quot;</span><span class="p">,</span> <span class="s2">&quot;venum&quot;</span><span class="p">,</span> <span class="s2">&quot;vendam&quot;</span><span class="p">,</span> <span class="s2">&quot;panna&quot;</span><span class="p">,</span> <span class="s2">&quot;pannunga&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;seri&quot;</span><span class="p">,</span> <span class="s2">&quot;sari&quot;</span><span class="p">,</span> <span class="s2">&quot;aana&quot;</span><span class="p">,</span> <span class="s2">&quot;ana&quot;</span><span class="p">,</span> <span class="s2">&quot;epdi&quot;</span><span class="p">,</span> <span class="s2">&quot;eppadi&quot;</span><span class="p">,</span> <span class="s2">&quot;enna&quot;</span><span class="p">,</span> <span class="s2">&quot;yenna&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;unga&quot;</span><span class="p">,</span> <span class="s2">&quot;ungal&quot;</span><span class="p">,</span> <span class="s2">&quot;namma&quot;</span><span class="p">,</span> <span class="s2">&quot;nammal&quot;</span><span class="p">,</span> <span class="s2">&quot;avanga&quot;</span><span class="p">,</span> <span class="s2">&quot;intha&quot;</span><span class="p">,</span> <span class="s2">&quot;antha&quot;</span><span class="p">,</span> <span class="s2">&quot;ithu&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;athu&quot;</span><span class="p">,</span> <span class="s2">&quot;ella&quot;</span><span class="p">,</span> <span class="s2">&quot;ellam&quot;</span><span class="p">,</span> <span class="s2">&quot;elarum&quot;</span><span class="p">,</span> <span class="s2">&quot;vantha&quot;</span><span class="p">,</span> <span class="s2">&quot;varum&quot;</span><span class="p">,</span> <span class="s2">&quot;poga&quot;</span><span class="p">,</span> <span class="s2">&quot;pona&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;solli&quot;</span><span class="p">,</span> <span class="s2">&quot;sollunga&quot;</span><span class="p">,</span> <span class="s2">&quot;kelunga&quot;</span><span class="p">,</span> <span class="s2">&quot;paaru&quot;</span><span class="p">,</span> <span class="s2">&quot;paarunga&quot;</span><span class="p">,</span> <span class="s2">&quot;paatha&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;kandippa&quot;</span><span class="p">,</span> <span class="s2">&quot;kandipa&quot;</span><span class="p">,</span> <span class="s2">&quot;mudiyum&quot;</span><span class="p">,</span> <span class="s2">&quot;mudiyathu&quot;</span><span class="p">,</span> <span class="s2">&quot;mudiyaathu&quot;</span><span class="p">,</span> <span class="s2">&quot;vetri&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;velvom&quot;</span><span class="p">,</span> <span class="s2">&quot;jeipom&quot;</span><span class="p">,</span> <span class="s2">&quot;jeippom&quot;</span><span class="p">,</span> <span class="s2">&quot;da&quot;</span><span class="p">,</span> <span class="s2">&quot;dei&quot;</span><span class="p">,</span> <span class="s2">&quot;bro&quot;</span><span class="p">,</span> <span class="s2">&quot;machan&quot;</span><span class="p">,</span> <span class="s2">&quot;machi&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;sir&quot;</span><span class="p">,</span> <span class="s2">&quot;ji&quot;</span><span class="p">,</span> <span class="s2">&quot;saar&quot;</span><span class="p">,</span> <span class="s2">&quot;super&quot;</span><span class="p">,</span> <span class="s2">&quot;superb&quot;</span><span class="p">,</span> <span class="s2">&quot;nalla&quot;</span><span class="p">,</span> <span class="s2">&quot;nallavan&quot;</span><span class="p">,</span> <span class="s2">&quot;azhaga&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;alaga&quot;</span><span class="p">,</span> <span class="s2">&quot;kashtam&quot;</span><span class="p">,</span> <span class="s2">&quot;kastam&quot;</span><span class="p">,</span> <span class="s2">&quot;sandhosham&quot;</span><span class="p">,</span> <span class="s2">&quot;santhosham&quot;</span><span class="p">,</span> <span class="s2">&quot;magizhchi&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;edhu&quot;</span><span class="p">,</span> <span class="s2">&quot;ethu&quot;</span><span class="p">,</span> <span class="s2">&quot;adhu&quot;</span><span class="p">,</span> <span class="s2">&quot;idhu&quot;</span><span class="p">,</span> <span class="s2">&quot;theriyum&quot;</span><span class="p">,</span> <span class="s2">&quot;therihum&quot;</span><span class="p">,</span> <span class="s2">&quot;theriyadha&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;therila&quot;</span><span class="p">,</span> <span class="s2">&quot;therilla&quot;</span><span class="p">,</span> <span class="s2">&quot;teriyum&quot;</span><span class="p">,</span> <span class="s2">&quot;pattha&quot;</span><span class="p">,</span> <span class="s2">&quot;paakkala&quot;</span><span class="p">,</span> <span class="s2">&quot;pakkala&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;udane&quot;</span><span class="p">,</span> <span class="s2">&quot;udanea&quot;</span><span class="p">,</span> <span class="s2">&quot;avalo&quot;</span><span class="p">,</span> <span class="s2">&quot;evalo&quot;</span><span class="p">,</span> <span class="s2">&quot;evlo&quot;</span><span class="p">,</span> <span class="s2">&quot;ivlo&quot;</span><span class="p">,</span> <span class="s2">&quot;ippo&quot;</span><span class="p">,</span> <span class="s2">&quot;ipo&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;apram&quot;</span><span class="p">,</span> <span class="s2">&quot;appuram&quot;</span><span class="p">,</span> <span class="s2">&quot;apdi&quot;</span><span class="p">,</span> <span class="s2">&quot;ipdi&quot;</span><span class="p">,</span> <span class="s2">&quot;appadi&quot;</span><span class="p">,</span> <span class="s2">&quot;ippadi&quot;</span><span class="p">,</span> <span class="s2">&quot;yaen&quot;</span><span class="p">,</span> <span class="s2">&quot;yen&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;yenda&quot;</span><span class="p">,</span> <span class="s2">&quot;engada&quot;</span><span class="p">,</span> <span class="s2">&quot;thozha&quot;</span><span class="p">,</span> <span class="s2">&quot;machaan&quot;</span><span class="p">,</span> <span class="s2">&quot;ayyo&quot;</span><span class="p">,</span> <span class="s2">&quot;aiyo&quot;</span><span class="p">,</span> <span class="s2">&quot;aiyoo&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;yappa&quot;</span><span class="p">,</span> <span class="s2">&quot;podu&quot;</span><span class="p">,</span> <span class="s2">&quot;podunga&quot;</span><span class="p">,</span> <span class="s2">&quot;pannu&quot;</span><span class="p">,</span> <span class="s2">&quot;panalum&quot;</span><span class="p">,</span> <span class="s2">&quot;pannalam&quot;</span><span class="p">,</span> <span class="s2">&quot;poren&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;pora&quot;</span><span class="p">,</span> <span class="s2">&quot;povaen&quot;</span><span class="p">,</span> <span class="s2">&quot;pova&quot;</span><span class="p">,</span> <span class="s2">&quot;polam&quot;</span><span class="p">,</span> <span class="s2">&quot;polama&quot;</span><span class="p">,</span> <span class="s2">&quot;mudila&quot;</span><span class="p">,</span> <span class="s2">&quot;mudiyala&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;mudingada&quot;</span><span class="p">,</span> <span class="s2">&quot;ayiduchu&quot;</span><span class="p">,</span> <span class="s2">&quot;aachu&quot;</span><span class="p">,</span> <span class="s2">&quot;aayiduchu&quot;</span><span class="p">,</span> <span class="s2">&quot;varaikum&quot;</span><span class="p">,</span> <span class="s2">&quot;vanthu&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;vanga&quot;</span><span class="p">,</span> <span class="s2">&quot;vaanga&quot;</span><span class="p">,</span> <span class="s2">&quot;vanka&quot;</span><span class="p">,</span> <span class="s2">&quot;pakkam&quot;</span><span class="p">,</span> <span class="s2">&quot;mattum&quot;</span><span class="p">,</span> <span class="s2">&quot;matum&quot;</span><span class="p">,</span> <span class="s2">&quot;innum&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;avan&quot;</span><span class="p">,</span> <span class="s2">&quot;aval&quot;</span><span class="p">,</span> <span class="s2">&quot;avar&quot;</span><span class="p">,</span> <span class="s2">&quot;ivan&quot;</span><span class="p">,</span> <span class="s2">&quot;veetla&quot;</span><span class="p">,</span> <span class="s2">&quot;veedu&quot;</span><span class="p">,</span> <span class="s2">&quot;irunthu&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;irundhu&quot;</span><span class="p">,</span> <span class="s2">&quot;iruka&quot;</span><span class="p">,</span> <span class="s2">&quot;irukinga&quot;</span><span class="p">,</span> <span class="s2">&quot;irukke&quot;</span><span class="p">,</span> <span class="s2">&quot;irruku&quot;</span><span class="p">,</span> <span class="s2">&quot;irukum&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;irukkum&quot;</span><span class="p">,</span> <span class="s2">&quot;makkal&quot;</span><span class="p">,</span> <span class="s2">&quot;makkalukku&quot;</span><span class="p">,</span> <span class="s2">&quot;varusham&quot;</span><span class="p">,</span> <span class="s2">&quot;varushame&quot;</span><span class="p">,</span> <span class="s2">&quot;manikku&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;kelvi&quot;</span><span class="p">,</span> <span class="s2">&quot;sami&quot;</span><span class="p">,</span> <span class="s2">&quot;saami&quot;</span><span class="p">,</span> <span class="s2">&quot;mamiyar&quot;</span><span class="p">,</span> <span class="s2">&quot;purushan&quot;</span><span class="p">,</span> <span class="s2">&quot;pondatti&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;thangachi&quot;</span><span class="p">,</span> <span class="s2">&quot;thambi&quot;</span><span class="p">,</span> <span class="s2">&quot;samathuva&quot;</span><span class="p">,</span> <span class="s2">&quot;arasiyal&quot;</span><span class="p">,</span> <span class="s2">&quot;padikanum&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;padichen&quot;</span><span class="p">,</span> <span class="s2">&quot;padicha&quot;</span><span class="p">,</span> <span class="s2">&quot;sollanum&quot;</span><span class="p">,</span> <span class="s2">&quot;solranga&quot;</span><span class="p">,</span> <span class="s2">&quot;soldringa&quot;</span><span class="p">,</span> <span class="s2">&quot;sonna&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;sonnanga&quot;</span><span class="p">,</span> <span class="s2">&quot;kudukalam&quot;</span><span class="p">,</span> <span class="s2">&quot;kuduthanga&quot;</span><span class="p">,</span> <span class="s2">&quot;vangi&quot;</span><span class="p">,</span> <span class="s2">&quot;sapdunga&quot;</span><span class="p">,</span> <span class="s2">&quot;sapduga&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;saptiya&quot;</span><span class="p">,</span> <span class="s2">&quot;thoonga&quot;</span><span class="p">,</span> <span class="s2">&quot;thookam&quot;</span><span class="p">,</span> <span class="s2">&quot;yosanai&quot;</span><span class="p">,</span> <span class="s2">&quot;nenachu&quot;</span><span class="p">,</span> <span class="s2">&quot;nenaikiren&quot;</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">TAMIL_SUFFIX_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s2">&quot;(nga|ngal|inga|unga|uchu|ichu|udhu|athu|adhu|kittu|itten|iruken)$&quot;</span><span class="p">)</span>
+<span class="n">TAMIL_WEAK</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;da&quot;</span><span class="p">,</span> <span class="s2">&quot;dei&quot;</span><span class="p">,</span> <span class="s2">&quot;bro&quot;</span><span class="p">,</span> <span class="s2">&quot;sir&quot;</span><span class="p">,</span> <span class="s2">&quot;ji&quot;</span><span class="p">,</span> <span class="s2">&quot;super&quot;</span><span class="p">,</span> <span class="s2">&quot;superb&quot;</span><span class="p">,</span> <span class="s2">&quot;mass&quot;</span><span class="p">,</span>
+              <span class="s2">&quot;level&quot;</span><span class="p">}</span>
+
+<span class="c1"># Romanized Malayalam (&quot;Manglish&quot;) — common function words + frequent tokens</span>
+<span class="n">MALAYALAM_ROMANIZED_LEXICON</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;njan&quot;</span><span class="p">,</span> <span class="s2">&quot;njn&quot;</span><span class="p">,</span> <span class="s2">&quot;ente&quot;</span><span class="p">,</span> <span class="s2">&quot;ningal&quot;</span><span class="p">,</span> <span class="s2">&quot;ningalude&quot;</span><span class="p">,</span> <span class="s2">&quot;nammal&quot;</span><span class="p">,</span> <span class="s2">&quot;namuk&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;namukku&quot;</span><span class="p">,</span> <span class="s2">&quot;avan&quot;</span><span class="p">,</span> <span class="s2">&quot;aval&quot;</span><span class="p">,</span> <span class="s2">&quot;avar&quot;</span><span class="p">,</span> <span class="s2">&quot;avante&quot;</span><span class="p">,</span> <span class="s2">&quot;avalude&quot;</span><span class="p">,</span> <span class="s2">&quot;athe&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;athu&quot;</span><span class="p">,</span> <span class="s2">&quot;ithu&quot;</span><span class="p">,</span> <span class="s2">&quot;ith&quot;</span><span class="p">,</span> <span class="s2">&quot;alle&quot;</span><span class="p">,</span> <span class="s2">&quot;alla&quot;</span><span class="p">,</span> <span class="s2">&quot;illa&quot;</span><span class="p">,</span> <span class="s2">&quot;illatha&quot;</span><span class="p">,</span> <span class="s2">&quot;undu&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;und&quot;</span><span class="p">,</span> <span class="s2">&quot;undo&quot;</span><span class="p">,</span> <span class="s2">&quot;aanu&quot;</span><span class="p">,</span> <span class="s2">&quot;anu&quot;</span><span class="p">,</span> <span class="s2">&quot;aan&quot;</span><span class="p">,</span> <span class="s2">&quot;aano&quot;</span><span class="p">,</span> <span class="s2">&quot;ano&quot;</span><span class="p">,</span> <span class="s2">&quot;cheyyuka&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;cheyyum&quot;</span><span class="p">,</span> <span class="s2">&quot;cheythu&quot;</span><span class="p">,</span> <span class="s2">&quot;cheyyu&quot;</span><span class="p">,</span> <span class="s2">&quot;nannayi&quot;</span><span class="p">,</span> <span class="s2">&quot;nalla&quot;</span><span class="p">,</span> <span class="s2">&quot;nallathu&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;kollam&quot;</span><span class="p">,</span> <span class="s2">&quot;kollaam&quot;</span><span class="p">,</span> <span class="s2">&quot;adipoli&quot;</span><span class="p">,</span> <span class="s2">&quot;pwoli&quot;</span><span class="p">,</span> <span class="s2">&quot;poli&quot;</span><span class="p">,</span> <span class="s2">&quot;kidu&quot;</span><span class="p">,</span> <span class="s2">&quot;kidukki&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;chetta&quot;</span><span class="p">,</span> <span class="s2">&quot;chettan&quot;</span><span class="p">,</span> <span class="s2">&quot;chechi&quot;</span><span class="p">,</span> <span class="s2">&quot;chechy&quot;</span><span class="p">,</span> <span class="s2">&quot;machane&quot;</span><span class="p">,</span> <span class="s2">&quot;machan&quot;</span><span class="p">,</span> <span class="s2">&quot;mone&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;mole&quot;</span><span class="p">,</span> <span class="s2">&quot;eda&quot;</span><span class="p">,</span> <span class="s2">&quot;edi&quot;</span><span class="p">,</span> <span class="s2">&quot;enthu&quot;</span><span class="p">,</span> <span class="s2">&quot;entha&quot;</span><span class="p">,</span> <span class="s2">&quot;enthina&quot;</span><span class="p">,</span> <span class="s2">&quot;engane&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;enganeya&quot;</span><span class="p">,</span> <span class="s2">&quot;evide&quot;</span><span class="p">,</span> <span class="s2">&quot;evideya&quot;</span><span class="p">,</span> <span class="s2">&quot;ippo&quot;</span><span class="p">,</span> <span class="s2">&quot;ippol&quot;</span><span class="p">,</span> <span class="s2">&quot;appo&quot;</span><span class="p">,</span> <span class="s2">&quot;appol&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;pinne&quot;</span><span class="p">,</span> <span class="s2">&quot;onnum&quot;</span><span class="p">,</span> <span class="s2">&quot;ellam&quot;</span><span class="p">,</span> <span class="s2">&quot;ellarum&quot;</span><span class="p">,</span> <span class="s2">&quot;oru&quot;</span><span class="p">,</span> <span class="s2">&quot;koode&quot;</span><span class="p">,</span> <span class="s2">&quot;koodi&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;venam&quot;</span><span class="p">,</span> <span class="s2">&quot;venda&quot;</span><span class="p">,</span> <span class="s2">&quot;vannu&quot;</span><span class="p">,</span> <span class="s2">&quot;varum&quot;</span><span class="p">,</span> <span class="s2">&quot;varu&quot;</span><span class="p">,</span> <span class="s2">&quot;pokum&quot;</span><span class="p">,</span> <span class="s2">&quot;poyi&quot;</span><span class="p">,</span> <span class="s2">&quot;poku&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;nokku&quot;</span><span class="p">,</span> <span class="s2">&quot;nokkam&quot;</span><span class="p">,</span> <span class="s2">&quot;nokki&quot;</span><span class="p">,</span> <span class="s2">&quot;para&quot;</span><span class="p">,</span> <span class="s2">&quot;parayu&quot;</span><span class="p">,</span> <span class="s2">&quot;paranju&quot;</span><span class="p">,</span> <span class="s2">&quot;ariyilla&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;ariyam&quot;</span><span class="p">,</span> <span class="s2">&quot;ariyaam&quot;</span><span class="p">,</span> <span class="s2">&quot;sughamano&quot;</span><span class="p">,</span> <span class="s2">&quot;sukhamano&quot;</span><span class="p">,</span> <span class="s2">&quot;santhosham&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;sneham&quot;</span><span class="p">,</span> <span class="s2">&quot;prateeksha&quot;</span><span class="p">,</span> <span class="s2">&quot;pratheeksha&quot;</span><span class="p">,</span> <span class="s2">&quot;vishwasam&quot;</span><span class="p">,</span> <span class="s2">&quot;jeevitham&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;jeevithathil&quot;</span><span class="p">,</span> <span class="s2">&quot;padikkuka&quot;</span><span class="p">,</span> <span class="s2">&quot;padichu&quot;</span><span class="p">,</span> <span class="s2">&quot;padikkanam&quot;</span><span class="p">,</span> <span class="s2">&quot;pani&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;sherikkum&quot;</span><span class="p">,</span> <span class="s2">&quot;sheriyanu&quot;</span><span class="p">,</span> <span class="s2">&quot;sheri&quot;</span><span class="p">,</span> <span class="s2">&quot;shariyanu&quot;</span><span class="p">,</span> <span class="s2">&quot;onnu&quot;</span><span class="p">,</span> <span class="s2">&quot;randu&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;kure&quot;</span><span class="p">,</span> <span class="s2">&quot;orupad&quot;</span><span class="p">,</span> <span class="s2">&quot;orupadu&quot;</span><span class="p">,</span> <span class="s2">&quot;valare&quot;</span><span class="p">,</span> <span class="s2">&quot;vare&quot;</span><span class="p">,</span> <span class="s2">&quot;mathi&quot;</span><span class="p">,</span> <span class="s2">&quot;mathram&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;polum&quot;</span><span class="p">,</span> <span class="s2">&quot;thanne&quot;</span><span class="p">,</span> <span class="s2">&quot;thanneya&quot;</span><span class="p">,</span> <span class="s2">&quot;kandu&quot;</span><span class="p">,</span> <span class="s2">&quot;kanam&quot;</span><span class="p">,</span> <span class="s2">&quot;kelkkuka&quot;</span><span class="p">,</span> <span class="s2">&quot;kettu&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;ishtam&quot;</span><span class="p">,</span> <span class="s2">&quot;ishtamanu&quot;</span><span class="p">,</span> <span class="s2">&quot;istam&quot;</span><span class="p">,</span>
+    <span class="c1"># round 2: mined from the dropped-sample audit</span>
+    <span class="s2">&quot;kurich&quot;</span><span class="p">,</span> <span class="s2">&quot;kurichu&quot;</span><span class="p">,</span> <span class="s2">&quot;cheyyo&quot;</span><span class="p">,</span> <span class="s2">&quot;cheyuna&quot;</span><span class="p">,</span> <span class="s2">&quot;cheythal&quot;</span><span class="p">,</span> <span class="s2">&quot;manassil&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;thattiya&quot;</span><span class="p">,</span> <span class="s2">&quot;vaangum&quot;</span><span class="p">,</span> <span class="s2">&quot;vangum&quot;</span><span class="p">,</span> <span class="s2">&quot;vaangi&quot;</span><span class="p">,</span> <span class="s2">&quot;kittum&quot;</span><span class="p">,</span> <span class="s2">&quot;kitti&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;kittunnu&quot;</span><span class="p">,</span> <span class="s2">&quot;kittiyilla&quot;</span><span class="p">,</span> <span class="s2">&quot;aayi&quot;</span><span class="p">,</span> <span class="s2">&quot;aayirunnu&quot;</span><span class="p">,</span> <span class="s2">&quot;enik&quot;</span><span class="p">,</span> <span class="s2">&quot;enikku&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;eniku&quot;</span><span class="p">,</span> <span class="s2">&quot;ithilum&quot;</span><span class="p">,</span> <span class="s2">&quot;athilum&quot;</span><span class="p">,</span> <span class="s2">&quot;engane&quot;</span><span class="p">,</span> <span class="s2">&quot;enganya&quot;</span><span class="p">,</span> <span class="s2">&quot;ariyam&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;ariyathondu&quot;</span><span class="p">,</span> <span class="s2">&quot;padikunnathu&quot;</span><span class="p">,</span> <span class="s2">&quot;padikkum&quot;</span><span class="p">,</span> <span class="s2">&quot;padikan&quot;</span><span class="p">,</span> <span class="s2">&quot;padikkan&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;kazhikkan&quot;</span><span class="p">,</span> <span class="s2">&quot;kazhichu&quot;</span><span class="p">,</span> <span class="s2">&quot;parnju&quot;</span><span class="p">,</span> <span class="s2">&quot;paranjathu&quot;</span><span class="p">,</span> <span class="s2">&quot;thanna&quot;</span><span class="p">,</span> <span class="s2">&quot;tharu&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tharumo&quot;</span><span class="p">,</span> <span class="s2">&quot;kidumo&quot;</span><span class="p">,</span> <span class="s2">&quot;kollilla&quot;</span><span class="p">,</span> <span class="s2">&quot;kollavunna&quot;</span><span class="p">,</span> <span class="s2">&quot;maatramanu&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;mathramanu&quot;</span><span class="p">,</span> <span class="s2">&quot;avatharana&quot;</span><span class="p">,</span> <span class="s2">&quot;ottakaran&quot;</span><span class="p">,</span> <span class="s2">&quot;pakshe&quot;</span><span class="p">,</span> <span class="s2">&quot;bhayangara&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;aaradhana&quot;</span><span class="p">,</span> <span class="s2">&quot;prayasam&quot;</span><span class="p">,</span> <span class="s2">&quot;vilichille&quot;</span><span class="p">,</span> <span class="s2">&quot;odiyilla&quot;</span><span class="p">,</span> <span class="s2">&quot;najn&quot;</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">MALAYALAM_WEAK</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;mass&quot;</span><span class="p">,</span> <span class="s2">&quot;poli&quot;</span><span class="p">,</span> <span class="s2">&quot;super&quot;</span><span class="p">,</span> <span class="s2">&quot;bro&quot;</span><span class="p">,</span> <span class="s2">&quot;sir&quot;</span><span class="p">,</span> <span class="s2">&quot;kidu&quot;</span><span class="p">}</span>
+<span class="c1"># unambiguous even as a single hit (can&#39;t be English/Tamil/Hindi)</span>
+<span class="n">MALAYALAM_DISTINCT</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;njan&quot;</span><span class="p">,</span> <span class="s2">&quot;njn&quot;</span><span class="p">,</span> <span class="s2">&quot;najn&quot;</span><span class="p">,</span> <span class="s2">&quot;ente&quot;</span><span class="p">,</span> <span class="s2">&quot;aanu&quot;</span><span class="p">,</span> <span class="s2">&quot;alle&quot;</span><span class="p">,</span> <span class="s2">&quot;kollam&quot;</span><span class="p">,</span> <span class="s2">&quot;adipoli&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;pwoli&quot;</span><span class="p">,</span> <span class="s2">&quot;chetta&quot;</span><span class="p">,</span> <span class="s2">&quot;chettan&quot;</span><span class="p">,</span> <span class="s2">&quot;chechi&quot;</span><span class="p">,</span> <span class="s2">&quot;chechy&quot;</span><span class="p">,</span> <span class="s2">&quot;machane&quot;</span><span class="p">,</span> <span class="s2">&quot;mone&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;enthina&quot;</span><span class="p">,</span> <span class="s2">&quot;evide&quot;</span><span class="p">,</span> <span class="s2">&quot;ippol&quot;</span><span class="p">,</span> <span class="s2">&quot;appol&quot;</span><span class="p">,</span> <span class="s2">&quot;venda&quot;</span><span class="p">,</span> <span class="s2">&quot;ariyilla&quot;</span><span class="p">,</span> <span class="s2">&quot;paranju&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;sherikkum&quot;</span><span class="p">,</span> <span class="s2">&quot;enikku&quot;</span><span class="p">,</span> <span class="s2">&quot;manassil&quot;</span><span class="p">,</span> <span class="s2">&quot;njangal&quot;</span><span class="p">,</span> <span class="s2">&quot;nammude&quot;</span><span class="p">,</span> <span class="s2">&quot;ningalude&quot;</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">MALAYALAM_SUFFIX_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s2">&quot;(unnu|unna|aanu|anu|illa|alla|alle|ille|ittund|ittu|ukayanu|&quot;</span>
+    <span class="sa">r</span><span class="s2">&quot;aayirunnu|ikkum|aayi|umo|unnathu)$&quot;</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="clean_text">
+<a class="viewcode-back" href="../index.html#filter_corpus.clean_text">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">clean_text</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Strip YouTube-specific noise from a raw comment.</span>
+
+<span class="sd">    Removes URLs, @mentions and video timestamps, unwraps hashtags to their</span>
+<span class="sd">    word, and collapses runs of whitespace.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        text: The raw comment.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The cleaned comment, stripped of leading and trailing whitespace.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">URL_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">HASH_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\1&quot;</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">MENTION_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">TIMESTAMP_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">WS_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span></div>
+
+
+
+<span class="c1"># ============================================================</span>
+<span class="c1"># Per-language classifiers -&gt; kind or None (= drop)</span>
+<span class="c1"># ============================================================</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_romanized</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="n">lexicon</span><span class="p">,</span> <span class="n">weak</span><span class="p">,</span> <span class="n">suffix_re</span><span class="p">):</span>
+    <span class="n">hits</span> <span class="o">=</span> <span class="p">{</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tokens</span> <span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">lexicon</span><span class="p">}</span>
+    <span class="n">pattern_hits</span> <span class="o">=</span> <span class="p">{</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tokens</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">5</span> <span class="ow">and</span> <span class="n">suffix_re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">t</span><span class="p">)}</span>
+    <span class="n">strong</span> <span class="o">=</span> <span class="p">(</span><span class="n">hits</span> <span class="o">-</span> <span class="n">weak</span><span class="p">)</span> <span class="o">|</span> <span class="n">pattern_hits</span>
+    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">hits</span> <span class="o">|</span> <span class="n">pattern_hits</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span><span class="n">strong</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="classify_dravidian">
+<a class="viewcode-back" href="../index.html#filter_corpus.classify_dravidian">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">classify_dravidian</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">script_re</span><span class="p">,</span> <span class="n">lexicon</span><span class="p">,</span> <span class="n">weak</span><span class="p">,</span> <span class="n">suffix_re</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Decide whether a comment belongs to a Dravidian target language.</span>
+
+<span class="sd">    Native script is detected by character ratio. Because much of the corpus</span>
+<span class="sd">    is romanised, a comment written in Latin letters is additionally tested</span>
+<span class="sd">    against a language-specific lexicon and a suffix pattern, which is what</span>
+<span class="sd">    lets code-mixed comments be kept rather than silently dropped.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        text: The cleaned comment.</span>
+<span class="sd">        script_re: Pattern matching the language&#39;s native characters.</span>
+<span class="sd">        lexicon: Strong romanised marker words for the language.</span>
+<span class="sd">        weak: Weaker markers, which must co-occur to count.</span>
+<span class="sd">        suffix_re: Pattern matching characteristic romanised suffixes.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``&quot;native&quot;``, ``&quot;mixed&quot;`` or ``&quot;romanized&quot;`` when the comment is in</span>
+<span class="sd">        the language, otherwise ``None``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">letters</span> <span class="o">=</span> <span class="n">LETTER_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">letters</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">ratio</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">script_re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">text</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">letters</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">ratio</span> <span class="o">&gt;=</span> <span class="mf">0.30</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">&quot;native&quot;</span>
+    <span class="k">if</span> <span class="n">ratio</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">&quot;mixed&quot;</span>
+    <span class="n">tokens</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[a-zA-Z]+&quot;</span><span class="p">,</span> <span class="n">text</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="n">tokens</span> <span class="ow">and</span> <span class="n">_romanized</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="n">lexicon</span><span class="p">,</span> <span class="n">weak</span><span class="p">,</span> <span class="n">suffix_re</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">&quot;romanized&quot;</span>
+    <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="classify_english">
+<a class="viewcode-back" href="../index.html#filter_corpus.classify_english">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">classify_english</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Decide whether a comment is English.</span>
+
+<span class="sd">    Requires the text to be overwhelmingly Latin-script, then rejects it if</span>
+<span class="sd">    it carries romanised Tamil or Malayalam markers. The second step matters</span>
+<span class="sd">    because romanised Dravidian comments are also pure Latin script and</span>
+<span class="sd">    would otherwise be collected as English.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        text: The cleaned comment.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``&quot;english&quot;`` when the comment is English, otherwise ``None``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">letters</span> <span class="o">=</span> <span class="n">LETTER_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">letters</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">latin_ratio</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">LATIN_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">text</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">letters</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">latin_ratio</span> <span class="o">&lt;</span> <span class="mf">0.90</span><span class="p">:</span>              <span class="c1"># substantial non-Latin script</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">tokens</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[a-zA-Z]+&quot;</span><span class="p">,</span> <span class="n">text</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">tokens</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="c1"># not English if it reads as romanized Tamil/Malayalam</span>
+    <span class="k">if</span> <span class="n">_romanized</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="n">TAMIL_ROMANIZED_LEXICON</span><span class="p">,</span> <span class="n">TAMIL_WEAK</span><span class="p">,</span>
+                  <span class="n">TAMIL_SUFFIX_RE</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">_romanized</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="n">MALAYALAM_ROMANIZED_LEXICON</span><span class="p">,</span> <span class="n">MALAYALAM_WEAK</span><span class="p">,</span>
+                  <span class="n">MALAYALAM_SUFFIX_RE</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">stop_ratio</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">t</span> <span class="ow">in</span> <span class="n">ENGLISH_STOPWORDS</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">stop_ratio</span> <span class="o">&gt;=</span> <span class="mf">0.15</span> <span class="ow">or</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">6</span> <span class="ow">and</span> <span class="n">stop_ratio</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">&quot;english&quot;</span>
+    <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="classify_malayalam">
+<a class="viewcode-back" href="../index.html#filter_corpus.classify_malayalam">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">classify_malayalam</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Decide whether a comment is Malayalam.</span>
+
+<span class="sd">    Applies the shared Dravidian test first, then falls back to a list of</span>
+<span class="sd">    markers that are distinctively Malayalam rather than shared with Tamil.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        text: The cleaned comment.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``&quot;native&quot;``, ``&quot;mixed&quot;`` or ``&quot;romanized&quot;`` when the comment is</span>
+<span class="sd">        Malayalam, otherwise ``None``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">kind</span> <span class="o">=</span> <span class="n">classify_dravidian</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">MALAYALAM_CHAR_RE</span><span class="p">,</span>
+                              <span class="n">MALAYALAM_ROMANIZED_LEXICON</span><span class="p">,</span> <span class="n">MALAYALAM_WEAK</span><span class="p">,</span>
+                              <span class="n">MALAYALAM_SUFFIX_RE</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">kind</span>
+    <span class="n">tokens</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[a-zA-Z]+&quot;</span><span class="p">,</span> <span class="n">text</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">t</span> <span class="ow">in</span> <span class="n">MALAYALAM_DISTINCT</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">&quot;romanized&quot;</span>
+    <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+<span class="n">CLASSIFIERS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;english&quot;</span><span class="p">:</span> <span class="n">classify_english</span><span class="p">,</span>
+    <span class="s2">&quot;tamil&quot;</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="n">classify_dravidian</span><span class="p">(</span>
+        <span class="n">t</span><span class="p">,</span> <span class="n">TAMIL_CHAR_RE</span><span class="p">,</span> <span class="n">TAMIL_ROMANIZED_LEXICON</span><span class="p">,</span> <span class="n">TAMIL_WEAK</span><span class="p">,</span>
+        <span class="n">TAMIL_SUFFIX_RE</span><span class="p">),</span>
+    <span class="s2">&quot;malayalam&quot;</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="n">classify_malayalam</span><span class="p">(</span><span class="n">t</span><span class="p">),</span>
+<span class="p">}</span>
+
+
+<span class="c1"># ============================================================</span>
+<span class="c1"># Main</span>
+<span class="c1"># ============================================================</span>
+
+<div class="viewcode-block" id="main">
+<a class="viewcode-back" href="../index.html#filter_corpus.main">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">&quot;Filter scraped corpus&quot;</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--lang&quot;</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">&quot;tamil&quot;</span><span class="p">,</span>
+                        <span class="n">choices</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">CLASSIFIERS</span><span class="o">.</span><span class="n">keys</span><span class="p">()))</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--min-tokens&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--max-chars&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+
+    <span class="n">raw_path</span> <span class="o">=</span> <span class="n">HERE</span> <span class="o">/</span> <span class="s2">&quot;collected&quot;</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">lang</span><span class="si">}</span><span class="s2">_comments_raw.csv&quot;</span>
+    <span class="n">out_path</span> <span class="o">=</span> <span class="n">HERE</span> <span class="o">/</span> <span class="s2">&quot;collected&quot;</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">lang</span><span class="si">}</span><span class="s2">_corpus_clean.csv&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">raw_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">raw_path</span><span class="si">}</span><span class="s2"> not found — run fetch_comments.py --lang &quot;</span>
+                 <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">lang</span><span class="si">}</span><span class="s2"> first&quot;</span><span class="p">)</span>
+
+    <span class="k">with</span> <span class="n">raw_path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;r&quot;</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">csv</span><span class="o">.</span><span class="n">DictReader</span><span class="p">(</span><span class="n">f</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">lang</span><span class="si">}</span><span class="s2">] raw comments:  </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="n">classify</span> <span class="o">=</span> <span class="n">CLASSIFIERS</span><span class="p">[</span><span class="n">args</span><span class="o">.</span><span class="n">lang</span><span class="p">]</span>
+    <span class="n">seen</span><span class="p">,</span> <span class="n">kept</span><span class="p">,</span> <span class="n">counts</span><span class="p">,</span> <span class="n">dropped</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(),</span> <span class="p">[],</span> <span class="n">Counter</span><span class="p">(),</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">clean_text</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;text&quot;</span><span class="p">])</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">args</span><span class="o">.</span><span class="n">max_chars</span><span class="p">:</span>
+            <span class="n">counts</span><span class="p">[</span><span class="s2">&quot;dropped_len&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&lt;</span> <span class="n">args</span><span class="o">.</span><span class="n">min_tokens</span><span class="p">:</span>
+            <span class="n">counts</span><span class="p">[</span><span class="s2">&quot;dropped_short&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">continue</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+            <span class="n">counts</span><span class="p">[</span><span class="s2">&quot;dropped_dup&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">continue</span>
+        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="n">kind</span> <span class="o">=</span> <span class="n">classify</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">counts</span><span class="p">[</span><span class="s2">&quot;dropped_other&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">dropped</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">counts</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">kept</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="n">text</span><span class="p">,</span> <span class="s2">&quot;kind&quot;</span><span class="p">:</span> <span class="n">kind</span><span class="p">})</span>
+
+    <span class="k">with</span> <span class="n">out_path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;w&quot;</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">w</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">DictWriter</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">fieldnames</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;text&quot;</span><span class="p">,</span> <span class="s2">&quot;kind&quot;</span><span class="p">])</span>
+        <span class="n">w</span><span class="o">.</span><span class="n">writeheader</span><span class="p">()</span>
+        <span class="n">w</span><span class="o">.</span><span class="n">writerows</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  dropped: short </span><span class="si">{</span><span class="n">counts</span><span class="p">[</span><span class="s1">&#39;dropped_short&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">, &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;dup </span><span class="si">{</span><span class="n">counts</span><span class="p">[</span><span class="s1">&#39;dropped_dup&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">, len </span><span class="si">{</span><span class="n">counts</span><span class="p">[</span><span class="s1">&#39;dropped_len&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">, &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;other-language/junk </span><span class="si">{</span><span class="n">counts</span><span class="p">[</span><span class="s1">&#39;dropped_other&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;english&quot;</span><span class="p">,</span> <span class="s2">&quot;native&quot;</span><span class="p">,</span> <span class="s2">&quot;mixed&quot;</span><span class="p">,</span> <span class="s2">&quot;romanized&quot;</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">counts</span><span class="p">[</span><span class="n">kind</span><span class="p">]:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  kept </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">counts</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  TOTAL KEPT: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  saved -&gt; </span><span class="si">{</span><span class="n">out_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">dropped</span><span class="p">:</span>
+        <span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">sample</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">dropped</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="mi">60</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">dropped</span><span class="p">)))</span>
+        <span class="n">sample_path</span> <span class="o">=</span> <span class="n">out_path</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;dropped_sample_</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">lang</span><span class="si">}</span><span class="s2">.txt&quot;</span>
+        <span class="n">sample_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sample</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  sample of dropped rows -&gt; </span><span class="si">{</span><span class="n">sample_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Anjana Kopparthi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

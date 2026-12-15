@@ -17,9 +17,9 @@ def test_processed_directory_exists(processed_dir):
     assert processed_dir.exists(), "Processed directory should exist"
 
 
-def test_initial_data_directory_exists(initial_data_dir):
-    """Test that initial_data directory exists"""
-    assert initial_data_dir.exists(), "initial_data directory should exist"
+def test_data_directory_exists(data_dir):
+    """Test that data directory exists"""
+    assert data_dir.exists(), "data directory should exist"
 
 
 def test_config_file_exists(base_dir):
@@ -34,12 +34,12 @@ def test_config_file_exists(base_dir):
 
 class TestEnglishPreprocessing:
     
-    def test_english_raw_files_exist(self, initial_data_dir, config_data):
+    def test_english_raw_files_exist(self, data_dir, config_data):
         """Check that raw English CSV files exist"""
         lang_config = config_data["languages"]["english"]
-        assert (initial_data_dir / lang_config["train_file"]).exists()
-        assert (initial_data_dir / lang_config["dev_file"]).exists()
-        assert (initial_data_dir / lang_config["test_file"]).exists()
+        assert (data_dir / lang_config["train_file"]).exists()
+        assert (data_dir / lang_config["dev_file"]).exists()
+        assert (data_dir / lang_config["test_file"]).exists()
     
     def test_english_processed_files_exist(self, processed_dir):
         """Check that processed English files were created by preprocess_all.py"""
@@ -96,12 +96,12 @@ class TestEnglishPreprocessing:
 
 class TestTamilPreprocessing:
     
-    def test_tamil_raw_files_exist(self, initial_data_dir, config_data):
+    def test_tamil_raw_files_exist(self, data_dir, config_data):
         """Check that raw Tamil CSV files exist"""
         lang_config = config_data["languages"]["tamil"]
-        assert (initial_data_dir / lang_config["train_file"]).exists()
-        assert (initial_data_dir / lang_config["dev_file"]).exists()
-        assert (initial_data_dir / lang_config["test_file"]).exists()
+        assert (data_dir / lang_config["train_file"]).exists()
+        assert (data_dir / lang_config["dev_file"]).exists()
+        assert (data_dir / lang_config["test_file"]).exists()
     
     def test_tamil_processed_files_exist(self, processed_dir):
         """Check that processed Tamil files were created"""
@@ -160,12 +160,12 @@ class TestTamilPreprocessing:
 
 class TestMalayalamPreprocessing:
     
-    def test_malayalam_raw_files_exist(self, initial_data_dir, config_data):
+    def test_malayalam_raw_files_exist(self, data_dir, config_data):
         """Check that raw Malayalam CSV files exist"""
         lang_config = config_data["languages"]["malayalam"]
-        assert (initial_data_dir / lang_config["train_file"]).exists()
-        assert (initial_data_dir / lang_config["dev_file"]).exists()
-        assert (initial_data_dir / lang_config["test_file"]).exists()
+        assert (data_dir / lang_config["train_file"]).exists()
+        assert (data_dir / lang_config["dev_file"]).exists()
+        assert (data_dir / lang_config["test_file"]).exists()
     
     def test_malayalam_processed_files_exist(self, processed_dir):
         """Check that processed Malayalam files were created"""
@@ -278,15 +278,15 @@ class TestCrossLanguageConsistency:
             assert counts[0] > 0, f"{lang} class 0 should have samples"
             assert counts[1] > 0, f"{lang} class 1 should have samples"
     
-    def test_config_matches_files(self, config_data, initial_data_dir, processed_dir):
+    def test_config_matches_files(self, config_data, data_dir, processed_dir):
         """Verify that config.json matches actual file structure"""
         for lang_name, lang_config in config_data["languages"].items():
             # Check raw files
-            assert (initial_data_dir / lang_config["train_file"]).exists(), \
+            assert (data_dir / lang_config["train_file"]).exists(), \
                 f"Raw train file for {lang_name} should exist"
-            assert (initial_data_dir / lang_config["dev_file"]).exists(), \
+            assert (data_dir / lang_config["dev_file"]).exists(), \
                 f"Raw dev file for {lang_name} should exist"
-            assert (initial_data_dir / lang_config["test_file"]).exists(), \
+            assert (data_dir / lang_config["test_file"]).exists(), \
                 f"Raw test file for {lang_name} should exist"
             
             # Check processed files

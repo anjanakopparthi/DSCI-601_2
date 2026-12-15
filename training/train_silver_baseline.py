@@ -37,6 +37,20 @@ LANGUAGES = ["english", "tamil", "malayalam"]
 
 
 def load_csv(path: Path) -> pd.DataFrame:
+    """Load one silver split and return it ready for training.
+
+    Fills missing text with the empty string, drops rows whose text is blank
+    after stripping, and asserts that the ``label`` column is binary.
+
+    Args:
+        path: Path to a silver split CSV with ``text`` and ``label`` columns.
+
+    Returns:
+        A DataFrame with a contiguous index and no empty-text rows.
+
+    Raises:
+        AssertionError: If ``label`` contains a value other than 0 or 1.
+    """
     df = pd.read_csv(path)
     df["text"] = df["text"].fillna("").astype(str)
     df = df[df["text"].str.strip() != ""]
@@ -45,6 +59,15 @@ def load_csv(path: Path) -> pd.DataFrame:
 
 
 def main():
+    """Train the silver baseline and run the full 2x2 cross-evaluation.
+
+    For each language, fits the TF-IDF + Logistic Regression pipeline on the
+    silver training split, then scores it against both the silver and the
+    gold test sets. Combined with the gold-trained metrics already in
+    ``metrics/``, this fills the four cells of the gold/silver matrix:
+    training standard on the rows, evaluation standard on the columns.
+    Models are written to ``models/`` and metrics to ``metrics/``.
+    """
     config = load_config(BASE_DIR / "config.json")
     tfidf_params = config["training"]["tfidf_params"]
     lr_params = config["training"]["lr_params"]

@@ -19,7 +19,7 @@ Usage:
     $ python preprocess_all.py
 
 Reads config.json from the current directory. Expects raw files in
-`initial_data/`, writes to `processed_data/` as
+`data/`, writes to `processed_data/` as
 `{language}_{split}_processed.csv` with columns: text, label_str, label.
 """
 
@@ -35,7 +35,7 @@ import pandas as pd
 # ============================================================
 
 DEFAULT_CONFIG = {
-    "initial_data_dir": "initial_data",
+    "data_dir": "data",
     "processed_dir": "processed_data",
     "languages": {
         "english": {
@@ -215,7 +215,7 @@ def main():
     base_dir = Path.cwd()
     config = load_config(base_dir / "config.json")
 
-    initial_data_dir = base_dir / config["initial_data_dir"]
+    data_dir = base_dir / config["data_dir"]
     processed_dir = base_dir / config["processed_dir"]
     processed_dir.mkdir(exist_ok=True)
 
@@ -227,7 +227,7 @@ def main():
 
         counts = {}
         for split in ("train", "dev", "test"):
-            in_path = initial_data_dir / lang_cfg[f"{split}_file"]
+            in_path = data_dir / lang_cfg[f"{split}_file"]
             out_path = processed_dir / f"{lang_name}_{split}_processed.csv"
             df = preprocess_file(in_path, lang_name, lang_cfg, out_path, split)
             counts[split] = len(df)

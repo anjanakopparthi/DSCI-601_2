@@ -1,0 +1,261 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cross_eval_report &mdash; Multilingual Hope Speech Detection 2.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=60dbed4a"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Multilingual Hope Speech Detection
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"></div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Multilingual Hope Speech Detection</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">cross_eval_report</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for cross_eval_report</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Gold-vs-silver cross-evaluation report.</span>
+
+<span class="sd">Aggregates all cross-evaluation results into per-language 2x2 matrices for</span>
+<span class="sd">both model families::</span>
+
+<span class="sd">                         | gold test | silver test</span>
+<span class="sd">    ---------------------+-----------+-------------</span>
+<span class="sd">    gold-trained model   |    ...    |    ...</span>
+<span class="sd">    silver-trained model |    ...    |    ...</span>
+
+<span class="sd">Sources (in metrics/):</span>
+<span class="sd">    silver_baseline_metrics.json        TF-IDF matrix (train_silver_baseline.py)</span>
+<span class="sd">    xlmr_{lang}_metrics.json            gold-trained XLM-R -&gt; gold test</span>
+<span class="sd">    xlmr_silver_{lang}_metrics.json     the other three XLM-R cells</span>
+
+<span class="sd">Outputs:</span>
+<span class="sd">    prints the matrices; writes metrics/cross_evaluation_report.md</span>
+
+<span class="sd">Usage (from anywhere):</span>
+<span class="sd">    $ python evaluation/cross_eval_report.py</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">BASE_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span>
+<span class="n">METRICS_DIR</span> <span class="o">=</span> <span class="n">BASE_DIR</span> <span class="o">/</span> <span class="s2">&quot;metrics&quot;</span>
+<span class="n">LANGUAGES</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;english&quot;</span><span class="p">,</span> <span class="s2">&quot;tamil&quot;</span><span class="p">,</span> <span class="s2">&quot;malayalam&quot;</span><span class="p">]</span>
+<span class="n">CELLS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;gold_trained__gold_test&quot;</span><span class="p">,</span> <span class="s2">&quot;gold_trained__silver_test&quot;</span><span class="p">,</span>
+         <span class="s2">&quot;silver_trained__gold_test&quot;</span><span class="p">,</span> <span class="s2">&quot;silver_trained__silver_test&quot;</span><span class="p">]</span>
+
+
+<div class="viewcode-block" id="load_json">
+<a class="viewcode-back" href="../index.html#cross_eval_report.load_json">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_json</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Read a metric file from ``metrics/`` by name.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        name: File name within the metrics directory.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The parsed object, or ``None`` if the file does not exist.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">METRICS_DIR</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">with</span> <span class="n">path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;r&quot;</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="collect">
+<a class="viewcode-back" href="../index.html#cross_eval_report.collect">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">collect</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;-&gt; {lang: {family: {cell: metrics}}}&quot;&quot;&quot;</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">{</span><span class="n">lang</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;TF-IDF + LR&quot;</span><span class="p">:</span> <span class="p">{},</span> <span class="s2">&quot;XLM-R&quot;</span><span class="p">:</span> <span class="p">{}}</span> <span class="k">for</span> <span class="n">lang</span> <span class="ow">in</span> <span class="n">LANGUAGES</span><span class="p">}</span>
+
+    <span class="n">baseline</span> <span class="o">=</span> <span class="n">load_json</span><span class="p">(</span><span class="s2">&quot;silver_baseline_metrics.json&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">lang</span> <span class="ow">in</span> <span class="n">LANGUAGES</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">cell</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">baseline</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">lang</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">lang</span><span class="p">][</span><span class="s2">&quot;TF-IDF + LR&quot;</span><span class="p">][</span><span class="n">cell</span><span class="p">]</span> <span class="o">=</span> <span class="n">m</span>
+
+    <span class="k">for</span> <span class="n">lang</span> <span class="ow">in</span> <span class="n">LANGUAGES</span><span class="p">:</span>
+        <span class="n">gold</span> <span class="o">=</span> <span class="n">load_json</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;xlmr_</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">_metrics.json&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">gold</span> <span class="ow">and</span> <span class="s2">&quot;test&quot;</span> <span class="ow">in</span> <span class="n">gold</span><span class="p">:</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">lang</span><span class="p">][</span><span class="s2">&quot;XLM-R&quot;</span><span class="p">][</span><span class="s2">&quot;gold_trained__gold_test&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">gold</span><span class="p">[</span><span class="s2">&quot;test&quot;</span><span class="p">]</span>
+        <span class="n">silver</span> <span class="o">=</span> <span class="n">load_json</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;xlmr_silver_</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">_metrics.json&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">silver</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">cell</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">silver</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;cross_evaluation&quot;</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">out</span><span class="p">[</span><span class="n">lang</span><span class="p">][</span><span class="s2">&quot;XLM-R&quot;</span><span class="p">][</span><span class="n">cell</span><span class="p">]</span> <span class="o">=</span> <span class="n">m</span>
+    <span class="k">return</span> <span class="n">out</span></div>
+
+
+
+<div class="viewcode-block" id="fmt">
+<a class="viewcode-back" href="../index.html#cross_eval_report.fmt">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fmt</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">&quot;macro_f1&quot;</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Format one cell of the cross-evaluation matrix.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        m: A metric dict, or ``None`` when that cell was not run.</span>
+<span class="sd">        key: Metric to read from the dict.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The metric to three decimal places, or a dash placeholder.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">m</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="n">m</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">m</span> <span class="k">else</span> <span class="s2">&quot;  -  &quot;</span></div>
+
+
+
+<div class="viewcode-block" id="matrix_lines">
+<a class="viewcode-back" href="../index.html#cross_eval_report.matrix_lines">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">matrix_lines</span><span class="p">(</span><span class="n">cells</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Render the 2x2 gold/silver matrix as aligned text lines.</span>
+
+<span class="sd">    Rows are the training standard and columns the evaluation standard, so</span>
+<span class="sd">    on-diagonal cells measure fit to a label standard and off-diagonal cells</span>
+<span class="sd">    measure transfer between the two.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        cells: Metric dicts keyed ``{train}_trained__{eval}_test``.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A list of three strings: the header row and the two data rows.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;&#39;</span><span class="si">:</span><span class="s2">&gt;16</span><span class="si">}{</span><span class="s1">&#39;gold test&#39;</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}{</span><span class="s1">&#39;silver test&#39;</span><span class="si">:</span><span class="s2">&gt;13</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;gold-trained&#39;</span><span class="si">:</span><span class="s2">&gt;16</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cells</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;gold_trained__gold_test&#39;</span><span class="p">))</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cells</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;gold_trained__silver_test&#39;</span><span class="p">))</span><span class="si">:</span><span class="s2">&gt;13</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;silver-trained&#39;</span><span class="si">:</span><span class="s2">&gt;16</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cells</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;silver_trained__gold_test&#39;</span><span class="p">))</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cells</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;silver_trained__silver_test&#39;</span><span class="p">))</span><span class="si">:</span><span class="s2">&gt;13</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+    <span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="main">
+<a class="viewcode-back" href="../index.html#cross_eval_report.main">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build the cross-evaluation report for every language.</span>
+
+<span class="sd">    Prints each language&#39;s 2x2 matrix to stdout and writes the combined</span>
+<span class="sd">    Markdown report, including the transfer penalties, to ``metrics/``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">collect</span><span class="p">()</span>
+    <span class="n">md</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;# Cross-evaluation report (macro F1)&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+          <span class="s2">&quot;Rows = training labels, columns = evaluation labels. &quot;</span>
+          <span class="s2">&quot;On-diagonal cells measure fit to a label standard; off-diagonal &quot;</span>
+          <span class="s2">&quot;cells measure transfer between the gold (human) and silver (LLM) &quot;</span>
+          <span class="s2">&quot;standards.&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">]</span>
+
+    <span class="k">for</span> <span class="n">lang</span> <span class="ow">in</span> <span class="n">LANGUAGES</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="mi">46</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">lang</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="mi">46</span><span class="p">)</span>
+        <span class="n">md</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;## </span><span class="si">{</span><span class="n">lang</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">family</span><span class="p">,</span> <span class="n">cells</span> <span class="ow">in</span> <span class="n">data</span><span class="p">[</span><span class="n">lang</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">cells</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="n">family</span><span class="si">}</span><span class="s2"> (macro F1)&quot;</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">matrix_lines</span><span class="p">(</span><span class="n">cells</span><span class="p">):</span>
+                <span class="nb">print</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+            <span class="n">md</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;**</span><span class="si">{</span><span class="n">family</span><span class="si">}</span><span class="s2">**</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">md</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;|  | gold test | silver test |&quot;</span><span class="p">)</span>
+            <span class="n">md</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;|---|---|---|&quot;</span><span class="p">)</span>
+            <span class="n">md</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;| gold-trained | &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cells</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;gold_trained__gold_test&#39;</span><span class="p">))</span><span class="si">}</span><span class="s2"> | &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cells</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;gold_trained__silver_test&#39;</span><span class="p">))</span><span class="si">}</span><span class="s2"> |&quot;</span><span class="p">)</span>
+            <span class="n">md</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;| silver-trained | &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cells</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;silver_trained__gold_test&#39;</span><span class="p">))</span><span class="si">}</span><span class="s2"> | &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cells</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;silver_trained__silver_test&#39;</span><span class="p">))</span><span class="si">}</span><span class="s2"> |&quot;</span><span class="p">)</span>
+            <span class="n">md</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">)</span>
+
+    <span class="n">out</span> <span class="o">=</span> <span class="n">METRICS_DIR</span> <span class="o">/</span> <span class="s2">&quot;cross_evaluation_report.md&quot;</span>
+    <span class="n">out</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">md</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Markdown report -&gt; </span><span class="si">{</span><span class="n">out</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Anjana Kopparthi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

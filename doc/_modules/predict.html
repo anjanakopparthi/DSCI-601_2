@@ -1,0 +1,245 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>predict &mdash; Multilingual Hope Speech Detection 2.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=60dbed4a"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Multilingual Hope Speech Detection
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"></div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Multilingual Hope Speech Detection</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">predict</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for predict</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Quick prediction demo — replaces testing_english.py / testing_tamil.py /</span>
+<span class="sd">testing_malayalam.py.</span>
+
+<span class="sd">Shows live 0/1 predictions (0 = Non-hope, 1 = Hope) from the base model and</span>
+<span class="sd">the rule-adjusted model side by side, for built-in sample sentences or your</span>
+<span class="sd">own text.</span>
+
+<span class="sd">Usage (from anywhere):</span>
+<span class="sd">    $ python evaluation/predict.py english</span>
+<span class="sd">    $ python evaluation/predict.py tamil</span>
+<span class="sd">    $ python evaluation/predict.py malayalam</span>
+<span class="sd">    $ python evaluation/predict.py english --text &quot;never lose hope&quot; &quot;no hope left&quot;</span>
+<span class="sd">    $ python evaluation/predict.py tamil --interactive     # type sentences live</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">joblib</span>
+
+<span class="n">BASE_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">BASE_DIR</span> <span class="o">/</span> <span class="s2">&quot;training&quot;</span><span class="p">))</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">train_all</span><span class="w"> </span><span class="kn">import</span> <span class="n">predict_with_rules</span>  <span class="c1"># noqa: E402</span>
+
+<span class="n">LABELS</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="s2">&quot;Non-hope&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">:</span> <span class="s2">&quot;Hope&quot;</span><span class="p">}</span>
+
+<span class="n">SAMPLES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;english&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="s2">&quot;there is hope&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;no hope left&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;never lose hope&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;not hope&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;Just smile and stop being weak&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;I don&#39;t love you&quot;</span><span class="p">,</span>
+    <span class="p">],</span>
+    <span class="s2">&quot;tamil&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="s2">&quot;எனக்கு நம்பிக்கை இருக்கிறது&quot;</span><span class="p">,</span>      <span class="c1"># I have hope -&gt; Hope</span>
+        <span class="s2">&quot;நம்பிக்கை இல்லை&quot;</span><span class="p">,</span>                  <span class="c1"># There is no hope -&gt; Non-hope</span>
+        <span class="s2">&quot;இது நல்ல நாள் வரும்&quot;</span><span class="p">,</span>               <span class="c1"># Good days will come -&gt; Hope</span>
+        <span class="s2">&quot;நம்மால் முடியாது&quot;</span><span class="p">,</span>                  <span class="c1"># We cannot do it -&gt; Non-hope</span>
+        <span class="s2">&quot;உற்சாகமாக இரு நண்பா&quot;</span><span class="p">,</span>              <span class="c1"># Stay enthusiastic friend -&gt; Hope</span>
+    <span class="p">],</span>
+    <span class="s2">&quot;malayalam&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="s2">&quot;ആശ ഇല്ല&quot;</span><span class="p">,</span>                          <span class="c1"># No hope -&gt; Non-hope</span>
+        <span class="s2">&quot;ഞങ്ങൾ വിജയിക്കും&quot;</span><span class="p">,</span>                  <span class="c1"># We will win -&gt; Hope</span>
+        <span class="s2">&quot;നല്ല ദിവസം വരും&quot;</span><span class="p">,</span>                    <span class="c1"># Good days will come -&gt; Hope</span>
+        <span class="s2">&quot;ഇത് സാധ്യമല്ല&quot;</span><span class="p">,</span>                      <span class="c1"># This is not possible -&gt; Non-hope</span>
+    <span class="p">],</span>
+<span class="p">}</span>
+
+
+<div class="viewcode-block" id="load_models">
+<a class="viewcode-back" href="../index.html#predict.load_models">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_models</span><span class="p">(</span><span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Load the saved pipeline and rule patterns for one language.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        lang: Language key, one of ``english``, ``tamil``, ``malayalam``.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A tuple ``(model, pos_patterns, neg_patterns)``. The pattern lists</span>
+<span class="sd">        are empty when no rule bundle has been saved for the language.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        SystemExit: If the base model file does not exist, with a message</span>
+<span class="sd">            pointing at ``training/train_all.py``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">models_dir</span> <span class="o">=</span> <span class="n">BASE_DIR</span> <span class="o">/</span> <span class="s2">&quot;models&quot;</span>
+    <span class="n">base_path</span> <span class="o">=</span> <span class="n">models_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;hope_</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">_model.pkl&quot;</span>
+    <span class="n">rules_path</span> <span class="o">=</span> <span class="n">models_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;hope_</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">_model_with_rules.pkl&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">base_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Model not found: </span><span class="si">{</span><span class="n">base_path</span><span class="si">}</span><span class="s2"> — run training/train_all.py&quot;</span><span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">joblib</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">base_path</span><span class="p">)</span>
+    <span class="n">pos</span><span class="p">,</span> <span class="n">neg</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">rules_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">bundle</span> <span class="o">=</span> <span class="n">joblib</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">rules_path</span><span class="p">)</span>
+        <span class="n">pos</span><span class="p">,</span> <span class="n">neg</span> <span class="o">=</span> <span class="n">bundle</span><span class="p">[</span><span class="s2">&quot;pos_patterns&quot;</span><span class="p">],</span> <span class="n">bundle</span><span class="p">[</span><span class="s2">&quot;neg_patterns&quot;</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">model</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">neg</span></div>
+
+
+
+<div class="viewcode-block" id="show">
+<a class="viewcode-back" href="../index.html#predict.show">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">neg</span><span class="p">,</span> <span class="n">texts</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Print base and rule-adjusted predictions side by side.</span>
+
+<span class="sd">    Rows where the rule layer changed the decision are marked, which makes</span>
+<span class="sd">    the effect of the lexicon rules visible at a glance.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        model: A fitted scikit-learn pipeline.</span>
+<span class="sd">        pos: Positive (Hope) rule patterns.</span>
+<span class="sd">        neg: Negative (Non-hope) rule patterns.</span>
+<span class="sd">        texts: The sentences to classify.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">base</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
+    <span class="n">adjusted</span> <span class="o">=</span> <span class="n">predict_with_rules</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">texts</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">neg</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;text&#39;</span><span class="si">:</span><span class="s2">&lt;50</span><span class="si">}{</span><span class="s1">&#39;base&#39;</span><span class="si">:</span><span class="s2">&gt;6</span><span class="si">}{</span><span class="s1">&#39;rules&#39;</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-&quot;</span> <span class="o">*</span> <span class="mi">66</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">adjusted</span><span class="p">):</span>
+        <span class="n">mark</span> <span class="o">=</span> <span class="s2">&quot;  &lt;- rule override&quot;</span> <span class="k">if</span> <span class="n">a</span> <span class="o">!=</span> <span class="n">b</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">shown</span> <span class="o">=</span> <span class="n">t</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">47</span> <span class="k">else</span> <span class="n">t</span><span class="p">[:</span><span class="mi">44</span><span class="p">]</span> <span class="o">+</span> <span class="s2">&quot;...&quot;</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">shown</span><span class="si">:</span><span class="s2">&lt;50</span><span class="si">}{</span><span class="n">b</span><span class="si">:</span><span class="s2">&gt;6</span><span class="si">}{</span><span class="n">a</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}{</span><span class="n">mark</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Base predictions:          </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span><span class="w"> </span><span class="n">base</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Rule-adjusted predictions: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span><span class="w"> </span><span class="n">adjusted</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;(0 = </span><span class="si">{</span><span class="n">LABELS</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">, 1 = </span><span class="si">{</span><span class="n">LABELS</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="main">
+<a class="viewcode-back" href="../index.html#predict.main">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Command-line entry point for live predictions.</span>
+
+<span class="sd">    Takes a language, then either ``--text`` with one or more sentences,</span>
+<span class="sd">    ``--interactive`` to type sentences one at a time, or neither, in which</span>
+<span class="sd">    case a built-in set of demonstration sentences is used.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">&quot;Live hope-speech predictions&quot;</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;language&quot;</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;english&quot;</span><span class="p">,</span> <span class="s2">&quot;tamil&quot;</span><span class="p">,</span> <span class="s2">&quot;malayalam&quot;</span><span class="p">])</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--text&quot;</span><span class="p">,</span> <span class="n">nargs</span><span class="o">=</span><span class="s2">&quot;+&quot;</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">&quot;your own sentence(s)&quot;</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--interactive&quot;</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">,</span>
+                        <span class="n">help</span><span class="o">=</span><span class="s2">&quot;type sentences one at a time (empty line to quit)&quot;</span><span class="p">)</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+
+    <span class="n">model</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">neg</span> <span class="o">=</span> <span class="n">load_models</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">language</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Loaded </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">language</span><span class="si">}</span><span class="s2"> model &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">pos</span><span class="p">)</span><span class="si">}</span><span class="s2"> positive / </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">neg</span><span class="p">)</span><span class="si">}</span><span class="s2"> negative rule patterns)&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">interactive</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Type a sentence and press Enter (empty line to quit):&quot;</span><span class="p">)</span>
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">line</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="s2">&quot;&gt; &quot;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">line</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="n">show</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">neg</span><span class="p">,</span> <span class="p">[</span><span class="n">line</span><span class="p">])</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">texts</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">text</span> <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">text</span> <span class="k">else</span> <span class="n">SAMPLES</span><span class="p">[</span><span class="n">args</span><span class="o">.</span><span class="n">language</span><span class="p">]</span>
+        <span class="n">show</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">neg</span><span class="p">,</span> <span class="n">texts</span><span class="p">)</span></div>
+
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Anjana Kopparthi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,1867 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multilingual Hope Speech Detection &mdash; Multilingual Hope Speech Detection 2.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=60dbed4a"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="#" class="icon icon-home">
+            Multilingual Hope Speech Detection
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"><ul>
+<li><a class="reference internal" href="#">Multilingual Hope Speech Detection</a><ul>
+<li><a class="reference internal" href="#results-gold-benchmark-test-macro-f1">Results — gold benchmark (test macro F1)</a></li>
+<li><a class="reference internal" href="#results-transfer-penalty">Results — transfer penalty</a></li>
+<li><a class="reference internal" href="#key-findings">Key findings</a></li>
+<li><a class="reference internal" href="#limitations">Limitations</a></li>
+<li><a class="reference internal" href="#pipeline">Pipeline</a></li>
+<li><a class="reference internal" href="#module-reference">Module reference</a><ul>
+<li><a class="reference internal" href="#module-preprocess_all">Preprocessing (<code class="docutils literal notranslate"><span class="pre">preprocess/preprocess_all.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#preprocess_all.clean_text"><code class="docutils literal notranslate"><span class="pre">clean_text()</span></code></a></li>
+<li><a class="reference internal" href="#preprocess_all.load_config"><code class="docutils literal notranslate"><span class="pre">load_config()</span></code></a></li>
+<li><a class="reference internal" href="#preprocess_all.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#preprocess_all.parse_raw_file"><code class="docutils literal notranslate"><span class="pre">parse_raw_file()</span></code></a></li>
+<li><a class="reference internal" href="#preprocess_all.preprocess_file"><code class="docutils literal notranslate"><span class="pre">preprocess_file()</span></code></a></li>
+<li><a class="reference internal" href="#preprocess_all.split_text_label"><code class="docutils literal notranslate"><span class="pre">split_text_label()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-train_all">Baseline training (<code class="docutils literal notranslate"><span class="pre">training/train_all.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#train_all.build_model"><code class="docutils literal notranslate"><span class="pre">build_model()</span></code></a></li>
+<li><a class="reference internal" href="#train_all.compute_metrics"><code class="docutils literal notranslate"><span class="pre">compute_metrics()</span></code></a></li>
+<li><a class="reference internal" href="#train_all.evaluate"><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code></a></li>
+<li><a class="reference internal" href="#train_all.load_config"><code class="docutils literal notranslate"><span class="pre">load_config()</span></code></a></li>
+<li><a class="reference internal" href="#train_all.load_rules_model"><code class="docutils literal notranslate"><span class="pre">load_rules_model()</span></code></a></li>
+<li><a class="reference internal" href="#train_all.load_split"><code class="docutils literal notranslate"><span class="pre">load_split()</span></code></a></li>
+<li><a class="reference internal" href="#train_all.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#train_all.predict_with_rules"><code class="docutils literal notranslate"><span class="pre">predict_with_rules()</span></code></a></li>
+<li><a class="reference internal" href="#train_all.train_language"><code class="docutils literal notranslate"><span class="pre">train_language()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-train_silver_baseline">Silver baseline + cross-eval (<code class="docutils literal notranslate"><span class="pre">training/train_silver_baseline.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#train_silver_baseline.load_csv"><code class="docutils literal notranslate"><span class="pre">load_csv()</span></code></a></li>
+<li><a class="reference internal" href="#train_silver_baseline.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-evaluate">Evaluation (<code class="docutils literal notranslate"><span class="pre">evaluation/evaluate.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#evaluate.compute_metrics"><code class="docutils literal notranslate"><span class="pre">compute_metrics()</span></code></a></li>
+<li><a class="reference internal" href="#evaluate.evaluate_language"><code class="docutils literal notranslate"><span class="pre">evaluate_language()</span></code></a></li>
+<li><a class="reference internal" href="#evaluate.load_split"><code class="docutils literal notranslate"><span class="pre">load_split()</span></code></a></li>
+<li><a class="reference internal" href="#evaluate.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#evaluate.predict_with_rules"><code class="docutils literal notranslate"><span class="pre">predict_with_rules()</span></code></a></li>
+<li><a class="reference internal" href="#evaluate.print_block"><code class="docutils literal notranslate"><span class="pre">print_block()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-predict">Prediction demo (<code class="docutils literal notranslate"><span class="pre">evaluation/predict.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#predict.load_models"><code class="docutils literal notranslate"><span class="pre">load_models()</span></code></a></li>
+<li><a class="reference internal" href="#predict.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#predict.show"><code class="docutils literal notranslate"><span class="pre">show()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-compare_models">Model comparison (<code class="docutils literal notranslate"><span class="pre">evaluation/compare_models.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#compare_models.collect"><code class="docutils literal notranslate"><span class="pre">collect()</span></code></a></li>
+<li><a class="reference internal" href="#compare_models.fmt"><code class="docutils literal notranslate"><span class="pre">fmt()</span></code></a></li>
+<li><a class="reference internal" href="#compare_models.load_json"><code class="docutils literal notranslate"><span class="pre">load_json()</span></code></a></li>
+<li><a class="reference internal" href="#compare_models.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-cross_eval_report">Cross-evaluation report (<code class="docutils literal notranslate"><span class="pre">evaluation/cross_eval_report.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#cross_eval_report.collect"><code class="docutils literal notranslate"><span class="pre">collect()</span></code></a></li>
+<li><a class="reference internal" href="#cross_eval_report.fmt"><code class="docutils literal notranslate"><span class="pre">fmt()</span></code></a></li>
+<li><a class="reference internal" href="#cross_eval_report.load_json"><code class="docutils literal notranslate"><span class="pre">load_json()</span></code></a></li>
+<li><a class="reference internal" href="#cross_eval_report.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#cross_eval_report.matrix_lines"><code class="docutils literal notranslate"><span class="pre">matrix_lines()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-fetch_comments">Comment collection (<code class="docutils literal notranslate"><span class="pre">data_collection/fetch_comments.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#fetch_comments.QuotaTracker"><code class="docutils literal notranslate"><span class="pre">QuotaTracker</span></code></a><ul>
+<li><a class="reference internal" href="#fetch_comments.QuotaTracker.budget"><code class="docutils literal notranslate"><span class="pre">QuotaTracker.budget</span></code></a></li>
+<li><a class="reference internal" href="#fetch_comments.QuotaTracker.spent"><code class="docutils literal notranslate"><span class="pre">QuotaTracker.spent</span></code></a></li>
+<li><a class="reference internal" href="#fetch_comments.QuotaTracker.charge"><code class="docutils literal notranslate"><span class="pre">QuotaTracker.charge()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#fetch_comments.append_comments"><code class="docutils literal notranslate"><span class="pre">append_comments()</span></code></a></li>
+<li><a class="reference internal" href="#fetch_comments.fetch_video_comments"><code class="docutils literal notranslate"><span class="pre">fetch_video_comments()</span></code></a></li>
+<li><a class="reference internal" href="#fetch_comments.load_api_key"><code class="docutils literal notranslate"><span class="pre">load_api_key()</span></code></a></li>
+<li><a class="reference internal" href="#fetch_comments.load_state"><code class="docutils literal notranslate"><span class="pre">load_state()</span></code></a></li>
+<li><a class="reference internal" href="#fetch_comments.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#fetch_comments.save_state"><code class="docutils literal notranslate"><span class="pre">save_state()</span></code></a></li>
+<li><a class="reference internal" href="#fetch_comments.search_videos"><code class="docutils literal notranslate"><span class="pre">search_videos()</span></code></a></li>
+<li><a class="reference internal" href="#fetch_comments.yt_get"><code class="docutils literal notranslate"><span class="pre">yt_get()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-filter_corpus">Corpus filtering (<code class="docutils literal notranslate"><span class="pre">data_collection/filter_corpus.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#filter_corpus.classify_dravidian"><code class="docutils literal notranslate"><span class="pre">classify_dravidian()</span></code></a></li>
+<li><a class="reference internal" href="#filter_corpus.classify_english"><code class="docutils literal notranslate"><span class="pre">classify_english()</span></code></a></li>
+<li><a class="reference internal" href="#filter_corpus.classify_malayalam"><code class="docutils literal notranslate"><span class="pre">classify_malayalam()</span></code></a></li>
+<li><a class="reference internal" href="#filter_corpus.clean_text"><code class="docutils literal notranslate"><span class="pre">clean_text()</span></code></a></li>
+<li><a class="reference internal" href="#filter_corpus.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-llm_label_validate">LLM label validation (<code class="docutils literal notranslate"><span class="pre">data_collection/llm_label_validate.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#llm_label_validate.build_prompt"><code class="docutils literal notranslate"><span class="pre">build_prompt()</span></code></a></li>
+<li><a class="reference internal" href="#llm_label_validate.label_batch"><code class="docutils literal notranslate"><span class="pre">label_batch()</span></code></a></li>
+<li><a class="reference internal" href="#llm_label_validate.load_api_key"><code class="docutils literal notranslate"><span class="pre">load_api_key()</span></code></a></li>
+<li><a class="reference internal" href="#llm_label_validate.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#llm_label_validate.parse_labels"><code class="docutils literal notranslate"><span class="pre">parse_labels()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-llm_label_corpus">Batch LLM labeling (<code class="docutils literal notranslate"><span class="pre">data_collection/llm_label_corpus.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#llm_label_corpus.DailyQuotaExhausted"><code class="docutils literal notranslate"><span class="pre">DailyQuotaExhausted</span></code></a></li>
+<li><a class="reference internal" href="#llm_label_corpus.build_prompt"><code class="docutils literal notranslate"><span class="pre">build_prompt()</span></code></a></li>
+<li><a class="reference internal" href="#llm_label_corpus.build_system_prompt"><code class="docutils literal notranslate"><span class="pre">build_system_prompt()</span></code></a></li>
+<li><a class="reference internal" href="#llm_label_corpus.label_batch"><code class="docutils literal notranslate"><span class="pre">label_batch()</span></code></a></li>
+<li><a class="reference internal" href="#llm_label_corpus.load_api_key"><code class="docutils literal notranslate"><span class="pre">load_api_key()</span></code></a></li>
+<li><a class="reference internal" href="#llm_label_corpus.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#llm_label_corpus.parse_labels"><code class="docutils literal notranslate"><span class="pre">parse_labels()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-build_silver_datasets">Silver dataset construction (<code class="docutils literal notranslate"><span class="pre">data_collection/build_silver_datasets.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#build_silver_datasets.build_language"><code class="docutils literal notranslate"><span class="pre">build_language()</span></code></a></li>
+<li><a class="reference internal" href="#build_silver_datasets.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#build_silver_datasets.norm"><code class="docutils literal notranslate"><span class="pre">norm()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a class="reference internal" href="#diagnostic-investigation">Diagnostic investigation</a><ul>
+<li><a class="reference internal" href="#module-build_audit_sheets">Audit sheet construction (<code class="docutils literal notranslate"><span class="pre">evaluation/build_audit_sheets.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#build_audit_sheets.script_of"><code class="docutils literal notranslate"><span class="pre">script_of()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-score_audit">Audit scoring (<code class="docutils literal notranslate"><span class="pre">evaluation/score_audit.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#score_audit.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#score_audit.pct"><code class="docutils literal notranslate"><span class="pre">pct()</span></code></a></li>
+<li><a class="reference internal" href="#score_audit.weighted_kappa"><code class="docutils literal notranslate"><span class="pre">weighted_kappa()</span></code></a></li>
+<li><a class="reference internal" href="#score_audit.wilson"><code class="docutils literal notranslate"><span class="pre">wilson()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-finalize_audit">Audit finalisation (<code class="docutils literal notranslate"><span class="pre">evaluation/finalize_audit.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#finalize_audit.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#finalize_audit.pct"><code class="docutils literal notranslate"><span class="pre">pct()</span></code></a></li>
+<li><a class="reference internal" href="#finalize_audit.wilson"><code class="docutils literal notranslate"><span class="pre">wilson()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-check_domain">Corpus domain profile (<code class="docutils literal notranslate"><span class="pre">evaluation/check_domain.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#check_domain.load"><code class="docutils literal notranslate"><span class="pre">load()</span></code></a></li>
+<li><a class="reference internal" href="#check_domain.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#check_domain.pick"><code class="docutils literal notranslate"><span class="pre">pick()</span></code></a></li>
+<li><a class="reference internal" href="#check_domain.profile"><code class="docutils literal notranslate"><span class="pre">profile()</span></code></a></li>
+<li><a class="reference internal" href="#check_domain.table"><code class="docutils literal notranslate"><span class="pre">table()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-ceiling">Label-noise ceiling (<code class="docutils literal notranslate"><span class="pre">evaluation/ceiling.py</span></code>)</a><ul>
+<li><a class="reference internal" href="#ceiling.ceiling"><code class="docutils literal notranslate"><span class="pre">ceiling()</span></code></a></li>
+<li><a class="reference internal" href="#ceiling.pick"><code class="docutils literal notranslate"><span class="pre">pick()</span></code></a></li>
+<li><a class="reference internal" href="#ceiling.rates"><code class="docutils literal notranslate"><span class="pre">rates()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-rebuild_summary">Sweep summary rebuild (<code class="docutils literal notranslate"><span class="pre">evaluation/rebuild_summary.py</span></code>)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#indices">Indices</a></li>
+</ul>
+</li>
+</ul>
+</div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="#">Multilingual Hope Speech Detection</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Multilingual Hope Speech Detection</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/index.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="multilingual-hope-speech-detection">
+<h1>Multilingual Hope Speech Detection<a class="headerlink" href="#multilingual-hope-speech-detection" title="Link to this heading"></a></h1>
+<p>Binary hope speech classification (<code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">=</span> <span class="pre">Non_hope_speech</span></code>, <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">=</span> <span class="pre">Hope_speech</span></code>)
+for <strong>English</strong>, <strong>Tamil</strong>, and <strong>Malayalam</strong> YouTube comments, based on the
+HopeEDI dataset (LT-EDI shared task) — extended with an investigation of the
+benchmark’s label quality and an LLM-labeled <strong>silver standard</strong> built from a
+separately collected corpus (not a re-annotation of HopeEDI itself).</p>
+<p>The project has three phases:</p>
+<ol class="arabic simple">
+<li><p><strong>Gold pipeline.</strong> A rebuilt binary preprocessing/training/evaluation
+pipeline and a TF-IDF + Logistic Regression baseline, followed by
+fine-tuned <strong>XLM-R</strong>, <strong>MuRIL</strong>, and <strong>MuRIL + domain-adaptive pretraining
+(DAPT)</strong> on 4,894 romanised in-domain Tamil comments collected via the
+YouTube Data API.</p></li>
+<li><p><strong>Label-quality investigation.</strong> LLM labeling was validated against gold
+before use. Agreement with the HopeEDI labels varied substantially across languages —
+Malayalam 0.855, English 0.782 (few-shot), Tamil 0.545 (κ = 0.09) — and a
+manual audit of Tamil disagreements found gold <code class="docutils literal notranslate"><span class="pre">Hope_speech</span></code> labels on
+insults, jokes, and neutral questions, which suggests a possible explanation
+for the performance ceiling all gold-trained models converge to.</p></li>
+<li><p><strong>Silver track.</strong> 46,875 topic-matched YouTube comments were collected via
+the official Data API, filtered per language (script detection + romanized
+lexicons), labeled with the validated LLM setup
+(<code class="docutils literal notranslate"><span class="pre">gemini-3.1-flash-lite</span></code> + 30 gold few-shot examples), audited by hand
+(<strong>90/100 human-verified accuracy</strong> on a random English sample; English only), split with
+gold-contamination control, and used to retrain both model families for a
+full gold-vs-silver cross-evaluation.</p></li>
+</ol>
+<section id="results-gold-benchmark-test-macro-f1">
+<h2>Results — gold benchmark (test macro F1)<a class="headerlink" href="#results-gold-benchmark-test-macro-f1" title="Link to this heading"></a></h2>
+<p>Transformer figures are means ± one standard deviation over three seeds at
+the dev-selected learning rate. The TF-IDF baseline is deterministic.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Language</p></th>
+<th class="head"><p>Baseline</p></th>
+<th class="head"><p>XLM-R</p></th>
+<th class="head"><p>MuRIL</p></th>
+<th class="head"><p>MuRIL + DAPT</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>English</p></td>
+<td><p>0.707</p></td>
+<td><p><strong>0.7727 ± 0.0019</strong></p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>Tamil</p></td>
+<td><p>0.630</p></td>
+<td><p>0.6164 ± 0.0184</p></td>
+<td><p>0.6359 ± 0.0008</p></td>
+<td><p><strong>0.6489 ± 0.0021</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>Malayalam</p></td>
+<td><p>0.763</p></td>
+<td><p><strong>0.8101 ± 0.0085</strong></p></td>
+<td><p>0.8000 ± 0.0107</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+<p>Trained and tested on the silver standard under the corrected recipe, XLM-R
+reaches 0.8679 ± 0.0022 (English), 0.8467 ± 0.0060 (Tamil) and
+0.8586 ± 0.0119 (Malayalam).</p>
+</section>
+<section id="results-transfer-penalty">
+<h2>Results — transfer penalty<a class="headerlink" href="#results-transfer-penalty" title="Link to this heading"></a></h2>
+<p>Each row is one gold-trained model scored on both test sets, so the training
+recipe, library version and seed cancel within the subtraction. Negative is
+the expected cost of switching label conventions.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Language</p></th>
+<th class="head"><p>Model</p></th>
+<th class="head"><p>Transfer penalty</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Malayalam</p></td>
+<td><p>MuRIL</p></td>
+<td><p>−0.198 ± 0.004 (loses)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Tamil</p></td>
+<td><p>MuRIL</p></td>
+<td><p>+0.082 ± 0.016 (gains)</p></td>
+</tr>
+<tr class="row-even"><td><p>Tamil</p></td>
+<td><p>XLM-R</p></td>
+<td><p>+0.101 ± 0.002 (gains)</p></td>
+</tr>
+<tr class="row-odd"><td><p>English</p></td>
+<td><p>XLM-R</p></td>
+<td><p>negative, single seed, no interval</p></td>
+</tr>
+</tbody>
+</table>
+<p>The full four-cell gold/silver matrices from the committed artifacts are in
+<code class="docutils literal notranslate"><span class="pre">metrics/cross_evaluation_report.md</span></code>; those are single runs under the
+earlier four-epoch budget.</p>
+</section>
+<section id="key-findings">
+<h2>Key findings<a class="headerlink" href="#key-findings" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Across seven modelling approaches, Tamil test macro F1 remained between
+0.616 and 0.649 — a range comparable to the 0.0342 seed spread measured on
+a single configuration.</p></li>
+<li><p>Domain-adaptive pretraining on 4,894 romanised Tamil comments cut
+masked-LM perplexity by 98.3 % (1472.97 → 24.64) but moved downstream
+macro F1 only from 0.6359 ± 0.0008 to 0.6489 ± 0.0021.</p></li>
+<li><p>A blind audit of 205 comments found disagreement with the gold labels of
+52.0 % (Tamil), 31.0 % (English) and 28.9 % (Malayalam).</p></li>
+<li><p>Human–gold agreement was lowest for Tamil (κ = 0.062), while two
+independent LLM annotators agreed with each other at κ ≈ 0.84 in all three
+languages.</p></li>
+<li><p>Lexical profiling of 54,504 comments found EDI vocabulary in only 0.4 % of
+Tamil comments against a 44.4 % Hope rate, versus 15.6 % for English.</p></li>
+<li><p>Tamil’s transfer penalty reverses sign: a gold-trained Malayalam MuRIL
+loses 0.198 ± 0.004 macro F1 under the second label standard, while Tamil
+gains (MuRIL +0.082 ± 0.016, XLM-R +0.101 ± 0.002).</p></li>
+<li><p>Under the second standard the cross-language XLM-R spread falls from 0.194
+to 0.021.</p></li>
+<li><p>Together these indicate that annotation practice and corpus composition
+contribute substantially to the Tamil performance gap. MuRIL’s advantage
+holds on Tamil but not on Malayalam, where XLM-R scores higher.</p></li>
+</ul>
+</section>
+<section id="limitations">
+<h2>Limitations<a class="headerlink" href="#limitations" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>The annotation audit relies on a single human annotator, with machine
+translation used for Tamil and Malayalam.</p></li>
+<li><p>The silver labels are an alternative annotation standard, not independently
+established ground truth.</p></li>
+<li><p>The gold and silver corpora differ in topic distribution, class balance and
+comment source, so cross-standard comparisons are not like-for-like.</p></li>
+<li><p>Lexical profiling may under-represent EDI expressions written in native
+script, since the lexicons were built from romanised and English forms.</p></li>
+<li><p>Most transformer results rest on three seeds, which limits the statistical
+power of the comparisons.</p></li>
+</ul>
+</section>
+<section id="pipeline">
+<h2>Pipeline<a class="headerlink" href="#pipeline" title="Link to this heading"></a></h2>
+<p>Gold track (local):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">preprocess</span><span class="o">/</span><span class="n">preprocess_all</span><span class="o">.</span><span class="n">py</span>        <span class="c1"># raw CSVs -&gt; processed/ (binary)</span>
+<span class="n">python</span> <span class="n">training</span><span class="o">/</span><span class="n">train_all</span><span class="o">.</span><span class="n">py</span>               <span class="c1"># TF-IDF baselines -&gt; models/</span>
+<span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">evaluate</span><span class="o">.</span><span class="n">py</span>              <span class="c1"># evaluate saved models</span>
+<span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">predict</span><span class="o">.</span><span class="n">py</span> <span class="n">tamil</span>         <span class="c1"># live 0/1 demo</span>
+<span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">compare_models</span><span class="o">.</span><span class="n">py</span>        <span class="c1"># gold-benchmark model table</span>
+<span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pytest</span> <span class="n">tests</span><span class="o">/</span>                    <span class="c1"># test suite</span>
+</pre></div>
+</div>
+<p>Silver track (local + Colab):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">data_collection</span><span class="o">/</span><span class="n">fetch_comments</span><span class="o">.</span><span class="n">py</span> <span class="o">--</span><span class="n">lang</span> <span class="n">english</span>     <span class="c1"># collect</span>
+<span class="n">python</span> <span class="n">data_collection</span><span class="o">/</span><span class="n">filter_corpus</span><span class="o">.</span><span class="n">py</span>  <span class="o">--</span><span class="n">lang</span> <span class="n">english</span>     <span class="c1"># clean/filter</span>
+<span class="n">python</span> <span class="n">data_collection</span><span class="o">/</span><span class="n">llm_label_validate</span><span class="o">.</span><span class="n">py</span> <span class="o">--</span><span class="n">lang</span> <span class="n">english</span> <span class="o">--</span><span class="n">few</span><span class="o">-</span><span class="n">shot</span> <span class="mi">30</span>
+<span class="n">python</span> <span class="n">data_collection</span><span class="o">/</span><span class="n">llm_label_corpus</span><span class="o">.</span><span class="n">py</span> <span class="o">--</span><span class="n">lang</span> <span class="n">english</span>   <span class="c1"># batch label</span>
+<span class="n">python</span> <span class="n">data_collection</span><span class="o">/</span><span class="n">build_silver_datasets</span><span class="o">.</span><span class="n">py</span>             <span class="c1"># silver splits</span>
+<span class="n">python</span> <span class="n">training</span><span class="o">/</span><span class="n">train_silver_baseline</span><span class="o">.</span><span class="n">py</span>                    <span class="c1"># TF-IDF 2x2</span>
+<span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">cross_eval_report</span><span class="o">.</span><span class="n">py</span>                      <span class="c1"># final matrices</span>
+</pre></div>
+</div>
+<p>Diagnostic investigation (local):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">build_audit_sheets</span><span class="o">.</span><span class="n">py</span>                     <span class="c1"># blind sheets</span>
+<span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">score_audit</span><span class="o">.</span><span class="n">py</span> <span class="n">tamil</span>                      <span class="c1"># score a sheet</span>
+<span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">finalize_audit</span><span class="o">.</span><span class="n">py</span> <span class="n">tamil</span>                    <span class="c1"># fold verdicts in</span>
+<span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">check_domain</span><span class="o">.</span><span class="n">py</span>                           <span class="c1"># corpus profile</span>
+<span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">ceiling</span><span class="o">.</span><span class="n">py</span>                                <span class="c1"># noise ceiling</span>
+<span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">rebuild_summary</span><span class="o">.</span><span class="n">py</span>                        <span class="c1"># sweep summary</span>
+</pre></div>
+</div>
+<p>Transformer fine-tuning runs on Google Colab (T4) via <code class="docutils literal notranslate"><span class="pre">notebooks/</span></code>:
+<code class="docutils literal notranslate"><span class="pre">xlmr_finetune.ipynb</span></code>, <code class="docutils literal notranslate"><span class="pre">muril_finetune.ipynb</span></code>, <code class="docutils literal notranslate"><span class="pre">muril_dapt_tamil.ipynb</span></code>,
+<code class="docutils literal notranslate"><span class="pre">xlmr_silver_crosseval.ipynb</span></code>. The final demo and the Tamil demo-model
+training run from <code class="docutils literal notranslate"><span class="pre">FinalDemo_HopeSpeech.ipynb</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Train_DemoModels.ipynb</span></code>.</p>
+</section>
+<section id="module-reference">
+<h2>Module reference<a class="headerlink" href="#module-reference" title="Link to this heading"></a></h2>
+<section id="module-preprocess_all">
+<span id="preprocessing-preprocess-preprocess-all-py"></span><h3>Preprocessing (<code class="docutils literal notranslate"><span class="pre">preprocess/preprocess_all.py</span></code>)<a class="headerlink" href="#module-preprocess_all" title="Link to this heading"></a></h3>
+<p>Multilingual Hope Speech Detection - Data Preprocessing (v2, binary).</p>
+<dl class="simple">
+<dt>Fixes over the previous version:</dt><dd><ol class="arabic simple">
+<li><p>Rows labeled <cite>not-English</cite> / <cite>not-Tamil</cite> / <cite>not-malayalam</cite> are deleted
+in every split. Output is strictly binary: 0 = Non_hope_speech,
+1 = Hope_speech, for all three languages.</p></li>
+<li><p>Strict label encoding; the substring-based fallback has been removed.
+Unknown labels are dropped (and counted), never guessed.</p></li>
+<li><p>Negation-based relabeling of gold training labels is removed.
+(Rule-based logic belongs at prediction time, not in the labels.)</p></li>
+<li><p>Lighter text cleaning that works for both TF-IDF and XLM-R:
+remove URLs and &#64;mentions, strip the ‘#’ from hashtags (keep the word),
+normalize whitespace. Punctuation, emoji, and casing are preserved
+(XLM-R is a cased model; TfidfVectorizer lowercases on its own).</p></li>
+<li><p>Explicit deduplication and empty-row removal, with per-split stats.</p></li>
+</ol>
+</dd>
+<dt>Usage:</dt><dd><p>$ python preprocess_all.py</p>
+</dd>
+</dl>
+<p>Reads config.json from the current directory. Expects raw files in
+<cite>data/</cite>, writes to <cite>processed/</cite> as
+<cite>{language}_{split}_processed.csv</cite> with columns: text, label_str, label.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="preprocess_all.clean_text">
+<span class="sig-prename descclassname"><span class="pre">preprocess_all.</span></span><span class="sig-name descname"><span class="pre">clean_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="_modules/preprocess_all.html#clean_text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#preprocess_all.clean_text" title="Link to this definition"></a></dt>
+<dd><dl class="simple">
+<dt>Light cleaning:</dt><dd><ul class="simple">
+<li><p>remove URLs and &#64;mentions</p></li>
+<li><p>‘#hashtag’ -&gt; ‘hashtag’ (keep the word, drop the symbol)</p></li>
+<li><p>collapse whitespace</p></li>
+</ul>
+</dd>
+</dl>
+<p>Deliberately preserved: punctuation, emoji, casing, and native scripts —
+XLM-R uses all of them; TfidfVectorizer handles lowercasing itself.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="preprocess_all.load_config">
+<span class="sig-prename descclassname"><span class="pre">preprocess_all.</span></span><span class="sig-name descname"><span class="pre">load_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/preprocess_all.html#load_config"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#preprocess_all.load_config" title="Link to this definition"></a></dt>
+<dd><p>Load config.json; if it does not exist, create it with defaults.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="preprocess_all.main">
+<span class="sig-prename descclassname"><span class="pre">preprocess_all.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/preprocess_all.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#preprocess_all.main" title="Link to this definition"></a></dt>
+<dd><p>Preprocess every language listed in <code class="docutils literal notranslate"><span class="pre">config.json</span></code>.</p>
+<p>Reads the raw semicolon-delimited HopeEDI files from <code class="docutils literal notranslate"><span class="pre">data/</span></code>, drops
+not-in-language and empty rows, removes duplicates, maps the two
+remaining classes to a binary <code class="docutils literal notranslate"><span class="pre">label</span></code> column, and writes one processed
+CSV per language and split into <code class="docutils literal notranslate"><span class="pre">processed/</span></code>. A per-split summary and a
+final sample-count table are printed to stdout.</p>
+<p>Paths are resolved relative to the repository root, so the script runs
+correctly from any working directory.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="preprocess_all.parse_raw_file">
+<span class="sig-prename descclassname"><span class="pre">preprocess_all.</span></span><span class="sig-name descname"><span class="pre">parse_raw_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">pandas.DataFrame</span></span></span><a class="reference internal" href="_modules/preprocess_all.html#parse_raw_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#preprocess_all.parse_raw_file" title="Link to this definition"></a></dt>
+<dd><p>Read the raw single-column CSV and split into text / label_str.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="preprocess_all.preprocess_file">
+<span class="sig-prename descclassname"><span class="pre">preprocess_all.</span></span><span class="sig-name descname"><span class="pre">preprocess_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lang_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lang_cfg</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">split_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">pandas.DataFrame</span></span></span><a class="reference internal" href="_modules/preprocess_all.html#preprocess_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#preprocess_all.preprocess_file" title="Link to this definition"></a></dt>
+<dd><dl class="simple">
+<dt>Full pipeline for one split:</dt><dd><p>parse -&gt; drop not-in-language rows -&gt; clean text -&gt;
+strict label encode -&gt; drop empties/dupes -&gt; save CSV.</p>
+</dd>
+</dl>
+<p>Output columns: text, label_str, label  (label in {0, 1} only).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="preprocess_all.split_text_label">
+<span class="sig-prename descclassname"><span class="pre">preprocess_all.</span></span><span class="sig-name descname"><span class="pre">split_text_label</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/preprocess_all.html#split_text_label"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#preprocess_all.split_text_label" title="Link to this definition"></a></dt>
+<dd><p>Parse one raw row of the form ‘text content;Label;’.</p>
+<p>The last non-empty semicolon token is the label; everything before it
+(rejoined with ‘;’) is the text. Returns (text, label_or_None).</p>
+</dd></dl>
+
+</section>
+<section id="module-train_all">
+<span id="baseline-training-training-train-all-py"></span><h3>Baseline training (<code class="docutils literal notranslate"><span class="pre">training/train_all.py</span></code>)<a class="headerlink" href="#module-train_all" title="Link to this heading"></a></h3>
+<p>Multilingual Hope Speech Detection - Baseline Training (v2, binary).</p>
+<p>Trains a TF-IDF + Logistic Regression baseline per language and evaluates a
+rule-enhanced variant, on the binary processed data (0 = Non-hope, 1 = Hope).</p>
+<dl class="simple">
+<dt>Fixes over the previous version:</dt><dd><ol class="arabic simple">
+<li><p>No undersampling. The full training set is used; class imbalance is
+handled by LogisticRegression(class_weight=”balanced”). The old script
+both undersampled AND used balanced weights (redundant), throwing away
+~90% of English majority-class rows.</p></li>
+<li><p>The rules variant is saved as a plain dict {model, pos_patterns,
+neg_patterns} — the old version pickled a closure, which is not
+serializable and produced corrupt files. Use load_rules_model() +
+predict_with_rules() from this module to run it.</p></li>
+<li><p>The rules variant is actually EVALUATED on dev and test (previously it
+was saved but never scored).</p></li>
+<li><p>Reports accuracy, macro F1, weighted F1, and Hope-class F1 (macro and
+Hope-class F1 are the informative metrics on imbalanced data).</p></li>
+<li><p>All metrics are saved to metrics/baseline_metrics.json for later
+comparison against XLM-R.</p></li>
+<li><p>random_state everywhere for reproducibility.</p></li>
+</ol>
+</dd>
+<dt>Usage (from repo root):</dt><dd><p>$ python training/train_all.py</p>
+</dd>
+</dl>
+<p>Reads config.json from the current directory. Expects processed CSVs in
+<cite>processed/</cite>, writes models to <cite>models/</cite> and metrics to <cite>metrics/</cite>.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="train_all.build_model">
+<span class="sig-prename descclassname"><span class="pre">train_all.</span></span><span class="sig-name descname"><span class="pre">build_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tfidf_params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lr_params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">sklearn.pipeline.Pipeline</span></span></span><a class="reference internal" href="_modules/train_all.html#build_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#train_all.build_model" title="Link to this definition"></a></dt>
+<dd><p>TF-IDF + Logistic Regression pipeline (params come from config).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="train_all.compute_metrics">
+<span class="sig-prename descclassname"><span class="pre">train_all.</span></span><span class="sig-name descname"><span class="pre">compute_metrics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_true</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_pred</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/train_all.html#compute_metrics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#train_all.compute_metrics" title="Link to this definition"></a></dt>
+<dd><p>Accuracy + macro/weighted/Hope-class precision-recall-F1 + confusion.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="train_all.evaluate">
+<span class="sig-prename descclassname"><span class="pre">train_all.</span></span><span class="sig-name descname"><span class="pre">evaluate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pandas.DataFrame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rules</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/train_all.html#evaluate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#train_all.evaluate" title="Link to this definition"></a></dt>
+<dd><p>Evaluate base model (and rules variant if patterns given) on a split.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="train_all.load_config">
+<span class="sig-prename descclassname"><span class="pre">train_all.</span></span><span class="sig-name descname"><span class="pre">load_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/train_all.html#load_config"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#train_all.load_config" title="Link to this definition"></a></dt>
+<dd><p>Load config.json (must exist).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="train_all.load_rules_model">
+<span class="sig-prename descclassname"><span class="pre">train_all.</span></span><span class="sig-name descname"><span class="pre">load_rules_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/train_all.html#load_rules_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#train_all.load_rules_model" title="Link to this definition"></a></dt>
+<dd><p>Load a rules-model file saved by this script.</p>
+<dl class="simple">
+<dt>Returns (model, pos_patterns, neg_patterns). Predict with:</dt><dd><p>preds = predict_with_rules(model, texts, pos_patterns, neg_patterns)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="train_all.load_split">
+<span class="sig-prename descclassname"><span class="pre">train_all.</span></span><span class="sig-name descname"><span class="pre">load_split</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">processed_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lang</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">split</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">pandas.DataFrame</span></span></span><a class="reference internal" href="_modules/train_all.html#load_split"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#train_all.load_split" title="Link to this definition"></a></dt>
+<dd><p>Load one processed split and sanity-check it is clean and binary.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="train_all.main">
+<span class="sig-prename descclassname"><span class="pre">train_all.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/train_all.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#train_all.main" title="Link to this definition"></a></dt>
+<dd><p>Train and persist the TF-IDF + Logistic Regression baseline per language.</p>
+<p>For each language in <code class="docutils literal notranslate"><span class="pre">config.json</span></code>, fits the vectoriser and classifier
+on the processed training split, evaluates on dev and test, writes the
+fitted pipeline to <code class="docutils literal notranslate"><span class="pre">models/</span></code> and the metric JSON to <code class="docutils literal notranslate"><span class="pre">metrics/</span></code>, and
+prints a comparison table. Hyperparameters come from the <code class="docutils literal notranslate"><span class="pre">training</span></code>
+block of the config, so no values are hard-coded here.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="train_all.predict_with_rules">
+<span class="sig-prename descclassname"><span class="pre">train_all.</span></span><span class="sig-name descname"><span class="pre">predict_with_rules</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">texts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pos_patterns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">neg_patterns</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/train_all.html#predict_with_rules"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#train_all.predict_with_rules" title="Link to this definition"></a></dt>
+<dd><p>Model predictions with substring-rule overrides.</p>
+<ul class="simple">
+<li><p>text contains any positive pattern  -&gt; forced to 1 (Hope)</p></li>
+<li><p>else text contains any neg pattern  -&gt; forced to 0 (Non-hope)</p></li>
+<li><p>otherwise                            -&gt; model prediction</p></li>
+</ul>
+<p>Matching is case-insensitive substring. Positive rules take precedence.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="train_all.train_language">
+<span class="sig-prename descclassname"><span class="pre">train_all.</span></span><span class="sig-name descname"><span class="pre">train_language</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lang</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lang_cfg</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">processed_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">models_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tfidf_params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lr_params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/train_all.html#train_language"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#train_all.train_language" title="Link to this definition"></a></dt>
+<dd><p>Train, evaluate, and save base + rules models for one language.</p>
+</dd></dl>
+
+</section>
+<section id="module-train_silver_baseline">
+<span id="silver-baseline-cross-eval-training-train-silver-baseline-py"></span><h3>Silver baseline + cross-eval (<code class="docutils literal notranslate"><span class="pre">training/train_silver_baseline.py</span></code>)<a class="headerlink" href="#module-train_silver_baseline" title="Link to this heading"></a></h3>
+<p>Silver-track baseline: train TF-IDF + LR on the LLM-labeled silver data and
+cross-evaluate against both test sets.</p>
+<p>For each language this script produces the full baseline half of the
+cross-evaluation matrix:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>                      <span class="o">|</span> <span class="n">silver</span> <span class="n">test</span> <span class="o">|</span> <span class="n">gold</span> <span class="n">test</span>
+<span class="o">----------------------+-------------+-----------</span>
+<span class="n">gold</span><span class="o">-</span><span class="n">trained</span> <span class="n">TF</span><span class="o">-</span><span class="n">IDF</span>   <span class="o">|</span>     <span class="n">X</span>       <span class="o">|</span>   <span class="p">(</span><span class="n">already</span> <span class="n">known</span><span class="p">)</span>
+<span class="n">silver</span><span class="o">-</span><span class="n">trained</span> <span class="n">TF</span><span class="o">-</span><span class="n">IDF</span> <span class="o">|</span>     <span class="n">X</span>       <span class="o">|</span>     <span class="n">X</span>
+</pre></div>
+</div>
+<p>The gold-trained baseline is loaded from models/hope_{lang}_model.pkl
+(trained by training/train_all.py); the silver-trained one is trained here
+with identical hyperparameters (from config.json) and saved to
+models/hope_{lang}_model_silver.pkl.</p>
+<p>Results -&gt; metrics/silver_baseline_metrics.json</p>
+<dl class="simple">
+<dt>Usage (from anywhere):</dt><dd><p>$ python training/train_silver_baseline.py</p>
+</dd>
+</dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="train_silver_baseline.load_csv">
+<span class="sig-prename descclassname"><span class="pre">train_silver_baseline.</span></span><span class="sig-name descname"><span class="pre">load_csv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">pandas.DataFrame</span></span></span><a class="reference internal" href="_modules/train_silver_baseline.html#load_csv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#train_silver_baseline.load_csv" title="Link to this definition"></a></dt>
+<dd><p>Load one silver split and return it ready for training.</p>
+<p>Fills missing text with the empty string, drops rows whose text is blank
+after stripping, and asserts that the <code class="docutils literal notranslate"><span class="pre">label</span></code> column is binary.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>path</strong> – Path to a silver split CSV with <code class="docutils literal notranslate"><span class="pre">text</span></code> and <code class="docutils literal notranslate"><span class="pre">label</span></code> columns.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A DataFrame with a contiguous index and no empty-text rows.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>AssertionError</strong> – If <code class="docutils literal notranslate"><span class="pre">label</span></code> contains a value other than 0 or 1.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="train_silver_baseline.main">
+<span class="sig-prename descclassname"><span class="pre">train_silver_baseline.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/train_silver_baseline.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#train_silver_baseline.main" title="Link to this definition"></a></dt>
+<dd><p>Train the silver baseline and run the full 2x2 cross-evaluation.</p>
+<p>For each language, fits the TF-IDF + Logistic Regression pipeline on the
+silver training split, then scores it against both the silver and the
+gold test sets. Combined with the gold-trained metrics already in
+<code class="docutils literal notranslate"><span class="pre">metrics/</span></code>, this fills the four cells of the gold/silver matrix:
+training standard on the rows, evaluation standard on the columns.
+Models are written to <code class="docutils literal notranslate"><span class="pre">models/</span></code> and metrics to <code class="docutils literal notranslate"><span class="pre">metrics/</span></code>.</p>
+</dd></dl>
+
+</section>
+<section id="module-evaluate">
+<span id="evaluation-evaluation-evaluate-py"></span><h3>Evaluation (<code class="docutils literal notranslate"><span class="pre">evaluation/evaluate.py</span></code>)<a class="headerlink" href="#module-evaluate" title="Link to this heading"></a></h3>
+<p>Multilingual Hope Speech Detection - Unified Model Evaluation.</p>
+<p>Replaces the three per-language scripts (forEnglish.py / forMalayalam.py /
+forTamil.py) with a single parameterized evaluator. Works with the binary
+models produced by training/train_all.py and the processed data produced by
+preprocess/preprocess_all.py.</p>
+<dl class="simple">
+<dt>For each language it evaluates:</dt><dd><ul class="simple">
+<li><p>the base model            (models/hope_{lang}_model.pkl)</p></li>
+<li><p>the rules-enhanced model  (models/hope_{lang}_model_with_rules.pkl)</p></li>
+</ul>
+</dd>
+</dl>
+<p>and reports accuracy, macro F1, weighted F1, Hope-class precision/recall/F1,
+the full classification report, and the confusion matrix. Results are saved
+to metrics/evaluation_{split}.json.</p>
+<dl class="simple">
+<dt>Usage (from repo root):</dt><dd><p>$ python evaluation/evaluate.py                     # all languages, test
+$ python evaluation/evaluate.py –lang tamil        # one language
+$ python evaluation/evaluate.py –split dev         # dev instead of test
+$ python evaluation/evaluate.py –lang english –split dev</p>
+</dd>
+</dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="evaluate.compute_metrics">
+<span class="sig-prename descclassname"><span class="pre">evaluate.</span></span><span class="sig-name descname"><span class="pre">compute_metrics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_true</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_pred</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/evaluate.html#compute_metrics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#evaluate.compute_metrics" title="Link to this definition"></a></dt>
+<dd><p>Compute the standard metric set for one set of predictions.</p>
+<p>Macro F1 is the headline figure throughout the project because the gold
+classes are heavily imbalanced in English and Malayalam.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>y_true</strong> – Ground-truth binary labels.</p></li>
+<li><p><strong>y_pred</strong> – Predicted binary labels.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A dict with accuracy, macro F1, weighted F1, the Hope-class F1,
+precision and recall, and the confusion matrix as a nested list.
+All floats are rounded to four decimal places.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="evaluate.evaluate_language">
+<span class="sig-prename descclassname"><span class="pre">evaluate.</span></span><span class="sig-name descname"><span class="pre">evaluate_language</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lang</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">split</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">processed_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">models_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/evaluate.html#evaluate_language"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#evaluate.evaluate_language" title="Link to this definition"></a></dt>
+<dd><p>Evaluate the saved models for one language on one split.</p>
+<p>Loads the processed split and the persisted pipeline, scores the plain
+model and, where a rule bundle exists, the rule-adjusted variant, and
+prints a report for each.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>lang</strong> – Language key, one of <code class="docutils literal notranslate"><span class="pre">english</span></code>, <code class="docutils literal notranslate"><span class="pre">tamil</span></code>, <code class="docutils literal notranslate"><span class="pre">malayalam</span></code>.</p></li>
+<li><p><strong>split</strong> – Either <code class="docutils literal notranslate"><span class="pre">dev</span></code> or <code class="docutils literal notranslate"><span class="pre">test</span></code>.</p></li>
+<li><p><strong>processed_dir</strong> – Directory holding the processed split CSVs.</p></li>
+<li><p><strong>models_dir</strong> – Directory holding the persisted <code class="docutils literal notranslate"><span class="pre">.pkl</span></code> pipelines.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A dict mapping model name to its metric dict from
+<a class="reference internal" href="#evaluate.compute_metrics" title="evaluate.compute_metrics"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_metrics()</span></code></a>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="evaluate.load_split">
+<span class="sig-prename descclassname"><span class="pre">evaluate.</span></span><span class="sig-name descname"><span class="pre">load_split</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">processed_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lang</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">split</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">pandas.DataFrame</span></span></span><a class="reference internal" href="_modules/evaluate.html#load_split"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#evaluate.load_split" title="Link to this definition"></a></dt>
+<dd><p>Load one processed split; enforce clean binary data.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="evaluate.main">
+<span class="sig-prename descclassname"><span class="pre">evaluate.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/evaluate.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#evaluate.main" title="Link to this definition"></a></dt>
+<dd><p>Command-line entry point for evaluating saved baseline models.</p>
+<p>Accepts <code class="docutils literal notranslate"><span class="pre">--lang</span></code> (a language or <code class="docutils literal notranslate"><span class="pre">all</span></code>) and <code class="docutils literal notranslate"><span class="pre">--split</span></code> (<code class="docutils literal notranslate"><span class="pre">dev</span></code> or
+<code class="docutils literal notranslate"><span class="pre">test</span></code>), evaluates the matching models, and writes the collected
+metrics to <code class="docutils literal notranslate"><span class="pre">metrics/</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="evaluate.predict_with_rules">
+<span class="sig-prename descclassname"><span class="pre">evaluate.</span></span><span class="sig-name descname"><span class="pre">predict_with_rules</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">texts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pos_patterns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">neg_patterns</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/evaluate.html#predict_with_rules"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#evaluate.predict_with_rules" title="Link to this definition"></a></dt>
+<dd><p>Rule-override predictions (same logic as training/train_all.py).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="evaluate.print_block">
+<span class="sig-prename descclassname"><span class="pre">evaluate.</span></span><span class="sig-name descname"><span class="pre">print_block</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_true</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_pred</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/evaluate.html#print_block"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#evaluate.print_block" title="Link to this definition"></a></dt>
+<dd><p>Print a classification report and confusion matrix for one model.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>y_true</strong> – Ground-truth binary labels.</p></li>
+<li><p><strong>y_pred</strong> – Predicted binary labels.</p></li>
+<li><p><strong>title</strong> – Heading shown above the report.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-predict">
+<span id="prediction-demo-evaluation-predict-py"></span><h3>Prediction demo (<code class="docutils literal notranslate"><span class="pre">evaluation/predict.py</span></code>)<a class="headerlink" href="#module-predict" title="Link to this heading"></a></h3>
+<p>Quick prediction demo — replaces testing_english.py / testing_tamil.py /
+testing_malayalam.py.</p>
+<p>Shows live 0/1 predictions (0 = Non-hope, 1 = Hope) from the base model and
+the rule-adjusted model side by side, for built-in sample sentences or your
+own text.</p>
+<dl class="simple">
+<dt>Usage (from anywhere):</dt><dd><p>$ python evaluation/predict.py english
+$ python evaluation/predict.py tamil
+$ python evaluation/predict.py malayalam
+$ python evaluation/predict.py english –text “never lose hope” “no hope left”
+$ python evaluation/predict.py tamil –interactive     # type sentences live</p>
+</dd>
+</dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="predict.load_models">
+<span class="sig-prename descclassname"><span class="pre">predict.</span></span><span class="sig-name descname"><span class="pre">load_models</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lang</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/predict.html#load_models"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#predict.load_models" title="Link to this definition"></a></dt>
+<dd><p>Load the saved pipeline and rule patterns for one language.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>lang</strong> – Language key, one of <code class="docutils literal notranslate"><span class="pre">english</span></code>, <code class="docutils literal notranslate"><span class="pre">tamil</span></code>, <code class="docutils literal notranslate"><span class="pre">malayalam</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A tuple <code class="docutils literal notranslate"><span class="pre">(model,</span> <span class="pre">pos_patterns,</span> <span class="pre">neg_patterns)</span></code>. The pattern lists
+are empty when no rule bundle has been saved for the language.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>SystemExit</strong> – If the base model file does not exist, with a message
+    pointing at <code class="docutils literal notranslate"><span class="pre">training/train_all.py</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="predict.main">
+<span class="sig-prename descclassname"><span class="pre">predict.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/predict.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#predict.main" title="Link to this definition"></a></dt>
+<dd><p>Command-line entry point for live predictions.</p>
+<p>Takes a language, then either <code class="docutils literal notranslate"><span class="pre">--text</span></code> with one or more sentences,
+<code class="docutils literal notranslate"><span class="pre">--interactive</span></code> to type sentences one at a time, or neither, in which
+case a built-in set of demonstration sentences is used.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="predict.show">
+<span class="sig-prename descclassname"><span class="pre">predict.</span></span><span class="sig-name descname"><span class="pre">show</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pos</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">neg</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">texts</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/predict.html#show"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#predict.show" title="Link to this definition"></a></dt>
+<dd><p>Print base and rule-adjusted predictions side by side.</p>
+<p>Rows where the rule layer changed the decision are marked, which makes
+the effect of the lexicon rules visible at a glance.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> – A fitted scikit-learn pipeline.</p></li>
+<li><p><strong>pos</strong> – Positive (Hope) rule patterns.</p></li>
+<li><p><strong>neg</strong> – Negative (Non-hope) rule patterns.</p></li>
+<li><p><strong>texts</strong> – The sentences to classify.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-compare_models">
+<span id="model-comparison-evaluation-compare-models-py"></span><h3>Model comparison (<code class="docutils literal notranslate"><span class="pre">evaluation/compare_models.py</span></code>)<a class="headerlink" href="#module-compare_models" title="Link to this heading"></a></h3>
+<p>Model comparison — baseline TF-IDF vs XLM-R vs MuRIL (test set).</p>
+<dl class="simple">
+<dt>Reads from metrics/:</dt><dd><ul class="simple">
+<li><p>baseline_metrics.json            (written by training/train_all.py)</p></li>
+<li><p>xlmr_{lang}_metrics.json         (downloaded from Colab / Drive)</p></li>
+<li><p>muril_{lang}_metrics.json        (downloaded from Colab / Drive)</p></li>
+</ul>
+</dd>
+<dt>Prints a per-language comparison table and writes:</dt><dd><ul class="simple">
+<li><p>metrics/model_comparison.md      (markdown, paste into README/report)</p></li>
+<li><p>metrics/model_comparison.csv     (for plots/spreadsheets)</p></li>
+</ul>
+</dd>
+<dt>Usage (from anywhere):</dt><dd><p>$ python evaluation/compare_models.py</p>
+</dd>
+</dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="compare_models.collect">
+<span class="sig-prename descclassname"><span class="pre">compare_models.</span></span><span class="sig-name descname"><span class="pre">collect</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/compare_models.html#collect"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#compare_models.collect" title="Link to this definition"></a></dt>
+<dd><p>Gather test metrics for every (language, model) that exists on disk.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="compare_models.fmt">
+<span class="sig-prename descclassname"><span class="pre">compare_models.</span></span><span class="sig-name descname"><span class="pre">fmt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">v</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="_modules/compare_models.html#fmt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#compare_models.fmt" title="Link to this definition"></a></dt>
+<dd><p>Format a metric for the comparison table.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>v</strong> – A numeric metric, or any non-numeric placeholder.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The value to three decimal places, or <code class="docutils literal notranslate"><span class="pre">&quot;-&quot;</span></code> when it is not numeric.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="compare_models.load_json">
+<span class="sig-prename descclassname"><span class="pre">compare_models.</span></span><span class="sig-name descname"><span class="pre">load_json</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/compare_models.html#load_json"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#compare_models.load_json" title="Link to this definition"></a></dt>
+<dd><p>Read a metric JSON file, returning <code class="docutils literal notranslate"><span class="pre">None</span></code> when it is absent.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>path</strong> – Path to the metric file.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The parsed object, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if the file does not exist. Missing
+files are expected, since not every model is trained for every run.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="compare_models.main">
+<span class="sig-prename descclassname"><span class="pre">compare_models.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/compare_models.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#compare_models.main" title="Link to this definition"></a></dt>
+<dd><p>Print the cross-model comparison table.</p>
+<p>Collects every metric file in <code class="docutils literal notranslate"><span class="pre">metrics/</span></code>, groups the rows by language,
+and prints one table per language comparing the baseline against the
+transformer runs. Exits with an error if no metric files are found.</p>
+</dd></dl>
+
+</section>
+<section id="module-cross_eval_report">
+<span id="cross-evaluation-report-evaluation-cross-eval-report-py"></span><h3>Cross-evaluation report (<code class="docutils literal notranslate"><span class="pre">evaluation/cross_eval_report.py</span></code>)<a class="headerlink" href="#module-cross_eval_report" title="Link to this heading"></a></h3>
+<p>Gold-vs-silver cross-evaluation report.</p>
+<p>Aggregates all cross-evaluation results into per-language 2x2 matrices for
+both model families:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>                     <span class="o">|</span> <span class="n">gold</span> <span class="n">test</span> <span class="o">|</span> <span class="n">silver</span> <span class="n">test</span>
+<span class="o">---------------------+-----------+-------------</span>
+<span class="n">gold</span><span class="o">-</span><span class="n">trained</span> <span class="n">model</span>   <span class="o">|</span>    <span class="o">...</span>    <span class="o">|</span>    <span class="o">...</span>
+<span class="n">silver</span><span class="o">-</span><span class="n">trained</span> <span class="n">model</span> <span class="o">|</span>    <span class="o">...</span>    <span class="o">|</span>    <span class="o">...</span>
+</pre></div>
+</div>
+<dl class="simple">
+<dt>Sources (in metrics/):</dt><dd><p>silver_baseline_metrics.json        TF-IDF matrix (train_silver_baseline.py)
+xlmr_{lang}_metrics.json            gold-trained XLM-R -&gt; gold test
+xlmr_silver_{lang}_metrics.json     the other three XLM-R cells</p>
+</dd>
+<dt>Outputs:</dt><dd><p>prints the matrices; writes metrics/cross_evaluation_report.md</p>
+</dd>
+<dt>Usage (from anywhere):</dt><dd><p>$ python evaluation/cross_eval_report.py</p>
+</dd>
+</dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="cross_eval_report.collect">
+<span class="sig-prename descclassname"><span class="pre">cross_eval_report.</span></span><span class="sig-name descname"><span class="pre">collect</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/cross_eval_report.html#collect"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cross_eval_report.collect" title="Link to this definition"></a></dt>
+<dd><p>-&gt; {lang: {family: {cell: metrics}}}</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cross_eval_report.fmt">
+<span class="sig-prename descclassname"><span class="pre">cross_eval_report.</span></span><span class="sig-name descname"><span class="pre">fmt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">m</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'macro_f1'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cross_eval_report.html#fmt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cross_eval_report.fmt" title="Link to this definition"></a></dt>
+<dd><p>Format one cell of the cross-evaluation matrix.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>m</strong> – A metric dict, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when that cell was not run.</p></li>
+<li><p><strong>key</strong> – Metric to read from the dict.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The metric to three decimal places, or a dash placeholder.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cross_eval_report.load_json">
+<span class="sig-prename descclassname"><span class="pre">cross_eval_report.</span></span><span class="sig-name descname"><span class="pre">load_json</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cross_eval_report.html#load_json"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cross_eval_report.load_json" title="Link to this definition"></a></dt>
+<dd><p>Read a metric file from <code class="docutils literal notranslate"><span class="pre">metrics/</span></code> by name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>name</strong> – File name within the metrics directory.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The parsed object, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if the file does not exist.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cross_eval_report.main">
+<span class="sig-prename descclassname"><span class="pre">cross_eval_report.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/cross_eval_report.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cross_eval_report.main" title="Link to this definition"></a></dt>
+<dd><p>Build the cross-evaluation report for every language.</p>
+<p>Prints each language’s 2x2 matrix to stdout and writes the combined
+Markdown report, including the transfer penalties, to <code class="docutils literal notranslate"><span class="pre">metrics/</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cross_eval_report.matrix_lines">
+<span class="sig-prename descclassname"><span class="pre">cross_eval_report.</span></span><span class="sig-name descname"><span class="pre">matrix_lines</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cells</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/cross_eval_report.html#matrix_lines"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cross_eval_report.matrix_lines" title="Link to this definition"></a></dt>
+<dd><p>Render the 2x2 gold/silver matrix as aligned text lines.</p>
+<p>Rows are the training standard and columns the evaluation standard, so
+on-diagonal cells measure fit to a label standard and off-diagonal cells
+measure transfer between the two.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>cells</strong> – Metric dicts keyed <code class="docutils literal notranslate"><span class="pre">{train}_trained__{eval}_test</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>the header row and the two data rows.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A list of three strings</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-fetch_comments">
+<span id="comment-collection-data-collection-fetch-comments-py"></span><h3>Comment collection (<code class="docutils literal notranslate"><span class="pre">data_collection/fetch_comments.py</span></code>)<a class="headerlink" href="#module-fetch_comments" title="Link to this heading"></a></h3>
+<p>YouTube comment collector for domain-adaptive pretraining data.</p>
+<p>Collects Tamil / romanized-Tamil YouTube comments on the same topic domains as
+the HopeEDI dataset (equality, women in STEM, COVID-19 encouragement) using the
+official YouTube Data API v3. The output corpus is UNLABELED — it is used for
+domain-adaptive pretraining (MLM) and/or self-training, not directly as
+supervised data.</p>
+<dl class="simple">
+<dt>Privacy &amp; compliance:</dt><dd><ul class="simple">
+<li><p>Official Data API only (no HTML scraping).</p></li>
+<li><p>Comments are ANONYMIZED at collection time: author names/ids are never
+written to disk. Only the comment text, like count, and a video id (for
+dedup/provenance) are kept.</p></li>
+<li><p>The output CSV is written to data_collection/collected/ which is
+gitignored — raw comments must not be committed.</p></li>
+</ul>
+</dd>
+<dt>Quota:</dt><dd><ul class="simple">
+<li><p>Default daily quota is 10,000 units. search.list costs 100 units/call;
+commentThreads.list costs 1 unit/call (up to 100 comments each).</p></li>
+<li><p>The script tracks units spent and stops at QUOTA_BUDGET.</p></li>
+<li><p>State (seen video ids) is persisted, so rerunning tomorrow resumes
+instead of re-fetching.</p></li>
+</ul>
+</dd>
+<dt>Setup:</dt><dd><p>$ pip install requests
+.env in the repo root:  YOUTUBE_API_KEY=AIza…</p>
+</dd>
+<dt>Usage (from anywhere):</dt><dd><p>$ python data_collection/fetch_comments.py
+$ python data_collection/fetch_comments.py –max-videos 30 –budget 5000</p>
+</dd>
+</dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="fetch_comments.QuotaTracker">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fetch_comments.</span></span><span class="sig-name descname"><span class="pre">QuotaTracker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">budget</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/fetch_comments.html#QuotaTracker"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fetch_comments.QuotaTracker" title="Link to this definition"></a></dt>
+<dd><p>Track spending against the YouTube Data API daily unit budget.</p>
+<p>The API bills in quota units rather than requests, and the free tier
+allows 10,000 units a day. The tracker refuses a call that would take
+the run over budget, so collection stops cleanly and can be resumed the
+next day instead of failing mid-request.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fetch_comments.QuotaTracker.budget">
+<span class="sig-name descname"><span class="pre">budget</span></span><a class="headerlink" href="#fetch_comments.QuotaTracker.budget" title="Link to this definition"></a></dt>
+<dd><p>Total units this run may spend.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fetch_comments.QuotaTracker.spent">
+<span class="sig-name descname"><span class="pre">spent</span></span><a class="headerlink" href="#fetch_comments.QuotaTracker.spent" title="Link to this definition"></a></dt>
+<dd><p>Units charged so far.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fetch_comments.QuotaTracker.charge">
+<span class="sig-name descname"><span class="pre">charge</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">units</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="_modules/fetch_comments.html#QuotaTracker.charge"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fetch_comments.QuotaTracker.charge" title="Link to this definition"></a></dt>
+<dd><p>Return True if the call fits in the budget (and charge it).</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fetch_comments.append_comments">
+<span class="sig-prename descclassname"><span class="pre">fetch_comments.</span></span><span class="sig-name descname"><span class="pre">append_comments</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rows</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">dict</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">csv_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/fetch_comments.html#append_comments"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fetch_comments.append_comments" title="Link to this definition"></a></dt>
+<dd><p>Append fetched comments to the per-language CSV.</p>
+<p>The file is opened in append mode and the header written only when the
+file is new, so collection spread across several quota days accumulates
+into one corpus.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>rows</strong> – Dicts with <code class="docutils literal notranslate"><span class="pre">video_id</span></code>, <code class="docutils literal notranslate"><span class="pre">text</span></code> and <code class="docutils literal notranslate"><span class="pre">like_count</span></code>.</p></li>
+<li><p><strong>csv_path</strong> – Destination CSV.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fetch_comments.fetch_video_comments">
+<span class="sig-prename descclassname"><span class="pre">fetch_comments.</span></span><span class="sig-name descname"><span class="pre">fetch_video_comments</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">video_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_key</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quota</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fetch_comments.QuotaTracker" title="fetch_comments.QuotaTracker"><span class="pre">QuotaTracker</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_pages</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">5</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">dict</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/fetch_comments.html#fetch_video_comments"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fetch_comments.fetch_video_comments" title="Link to this definition"></a></dt>
+<dd><p>Up to max_pages * 100 top-level comments for one video.
+ANONYMIZATION happens here: only text + like count are extracted;
+author fields are never read.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fetch_comments.load_api_key">
+<span class="sig-prename descclassname"><span class="pre">fetch_comments.</span></span><span class="sig-name descname"><span class="pre">load_api_key</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="_modules/fetch_comments.html#load_api_key"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fetch_comments.load_api_key" title="Link to this definition"></a></dt>
+<dd><p>Read YOUTUBE_API_KEY from the repo-root .env (no external deps).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fetch_comments.load_state">
+<span class="sig-prename descclassname"><span class="pre">fetch_comments.</span></span><span class="sig-name descname"><span class="pre">load_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/fetch_comments.html#load_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fetch_comments.load_state" title="Link to this definition"></a></dt>
+<dd><p>Load resumable collection state, or start fresh.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>state_path</strong> – Path to the JSON state file.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A dict with <code class="docutils literal notranslate"><span class="pre">seen_videos</span></code> and <code class="docutils literal notranslate"><span class="pre">n_comments</span></code>. When the file does
+not exist, an empty state is returned so a first run behaves the
+same as a resumed one.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fetch_comments.main">
+<span class="sig-prename descclassname"><span class="pre">fetch_comments.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/fetch_comments.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fetch_comments.main" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fetch_comments.save_state">
+<span class="sig-prename descclassname"><span class="pre">fetch_comments.</span></span><span class="sig-name descname"><span class="pre">save_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">state_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/fetch_comments.html#save_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fetch_comments.save_state" title="Link to this definition"></a></dt>
+<dd><p>Write collection state so the run can resume after a quota stop.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>state</strong> – The state dict to persist.</p></li>
+<li><p><strong>state_path</strong> – Destination JSON file.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fetch_comments.search_videos">
+<span class="sig-prename descclassname"><span class="pre">fetch_comments.</span></span><span class="sig-name descname"><span class="pre">search_videos</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_key</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relevance_language</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_results</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">25</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/fetch_comments.html#search_videos"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fetch_comments.search_videos" title="Link to this definition"></a></dt>
+<dd><p>Video ids for a search query (1 call = 100 units).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fetch_comments.yt_get">
+<span class="sig-prename descclassname"><span class="pre">fetch_comments.</span></span><span class="sig-name descname"><span class="pre">yt_get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">endpoint</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_key</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="_modules/fetch_comments.html#yt_get"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fetch_comments.yt_get" title="Link to this definition"></a></dt>
+<dd><p>One GET to the Data API with basic error handling.</p>
+</dd></dl>
+
+</section>
+<section id="module-filter_corpus">
+<span id="corpus-filtering-data-collection-filter-corpus-py"></span><h3>Corpus filtering (<code class="docutils literal notranslate"><span class="pre">data_collection/filter_corpus.py</span></code>)<a class="headerlink" href="#module-filter_corpus" title="Link to this heading"></a></h3>
+<p>Filter and clean a scraped YouTube comment corpus (multi-language).</p>
+<p>Reads data_collection/collected/{lang}_comments_raw.csv (from
+fetch_comments.py) and produces a cleaned, deduplicated corpus for that
+language:</p>
+<blockquote>
+<div><p>data_collection/collected/{lang}_corpus_clean.csv   (columns: text, kind)</p>
+</div></blockquote>
+<dl class="simple">
+<dt>Per-language keep rules:</dt><dd><dl class="simple">
+<dt>english<span class="classifier">Latin-script text that looks like English (stopword evidence);</span></dt><dd><p>text not matching the target language is excluded. kind=”english”</p>
+</dd>
+<dt>tamil<span class="classifier">native Tamil script / mixed / romanized Tamil (lexicon +</span></dt><dd><p>Tamil suffix morphology). kinds: native|mixed|romanized</p>
+</dd>
+<dt>malayalam<span class="classifier">native Malayalam script / mixed / romanized Malayalam</span></dt><dd><p>(“Manglish”, lexicon + suffix morphology). same kinds</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p>Cleaning matches the supervised pipeline: URLs and &#64;mentions removed,
+‘#tag’ -&gt; ‘tag’, video timestamps removed, whitespace collapsed;
+punctuation/emoji/case preserved.</p>
+<dl class="simple">
+<dt>Usage (from anywhere):</dt><dd><p>$ python data_collection/filter_corpus.py –lang english
+$ python data_collection/filter_corpus.py –lang tamil
+$ python data_collection/filter_corpus.py –lang malayalam</p>
+</dd>
+</dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="filter_corpus.classify_dravidian">
+<span class="sig-prename descclassname"><span class="pre">filter_corpus.</span></span><span class="sig-name descname"><span class="pre">classify_dravidian</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">script_re</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lexicon</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weak</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">suffix_re</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/filter_corpus.html#classify_dravidian"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#filter_corpus.classify_dravidian" title="Link to this definition"></a></dt>
+<dd><p>Decide whether a comment belongs to a Dravidian target language.</p>
+<p>Native script is detected by character ratio. Because much of the corpus
+is romanised, a comment written in Latin letters is additionally tested
+against a language-specific lexicon and a suffix pattern, which is what
+lets code-mixed comments be kept rather than silently dropped.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>text</strong> – The cleaned comment.</p></li>
+<li><p><strong>script_re</strong> – Pattern matching the language’s native characters.</p></li>
+<li><p><strong>lexicon</strong> – Strong romanised marker words for the language.</p></li>
+<li><p><strong>weak</strong> – Weaker markers, which must co-occur to count.</p></li>
+<li><p><strong>suffix_re</strong> – Pattern matching characteristic romanised suffixes.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">&quot;native&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;mixed&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;romanized&quot;</span></code> when the comment is in
+the language, otherwise <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="filter_corpus.classify_english">
+<span class="sig-prename descclassname"><span class="pre">filter_corpus.</span></span><span class="sig-name descname"><span class="pre">classify_english</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/filter_corpus.html#classify_english"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#filter_corpus.classify_english" title="Link to this definition"></a></dt>
+<dd><p>Decide whether a comment is English.</p>
+<p>Requires the text to be overwhelmingly Latin-script, then rejects it if
+it carries romanised Tamil or Malayalam markers. The second step matters
+because romanised Dravidian comments are also pure Latin script and
+would otherwise be collected as English.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>text</strong> – The cleaned comment.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">&quot;english&quot;</span></code> when the comment is English, otherwise <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="filter_corpus.classify_malayalam">
+<span class="sig-prename descclassname"><span class="pre">filter_corpus.</span></span><span class="sig-name descname"><span class="pre">classify_malayalam</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/filter_corpus.html#classify_malayalam"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#filter_corpus.classify_malayalam" title="Link to this definition"></a></dt>
+<dd><p>Decide whether a comment is Malayalam.</p>
+<p>Applies the shared Dravidian test first, then falls back to a list of
+markers that are distinctively Malayalam rather than shared with Tamil.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>text</strong> – The cleaned comment.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">&quot;native&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;mixed&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;romanized&quot;</span></code> when the comment is
+Malayalam, otherwise <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="filter_corpus.clean_text">
+<span class="sig-prename descclassname"><span class="pre">filter_corpus.</span></span><span class="sig-name descname"><span class="pre">clean_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="_modules/filter_corpus.html#clean_text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#filter_corpus.clean_text" title="Link to this definition"></a></dt>
+<dd><p>Strip YouTube-specific noise from a raw comment.</p>
+<p>Removes URLs, &#64;mentions and video timestamps, unwraps hashtags to their
+word, and collapses runs of whitespace.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>text</strong> – The raw comment.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The cleaned comment, stripped of leading and trailing whitespace.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="filter_corpus.main">
+<span class="sig-prename descclassname"><span class="pre">filter_corpus.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/filter_corpus.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#filter_corpus.main" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</section>
+<section id="module-llm_label_validate">
+<span id="llm-label-validation-data-collection-llm-label-validate-py"></span><h3>LLM label validation (<code class="docutils literal notranslate"><span class="pre">data_collection/llm_label_validate.py</span></code>)<a class="headerlink" href="#module-llm_label_validate" title="Link to this heading"></a></h3>
+<p>Validate LLM labeling quality BEFORE using it for data augmentation.</p>
+<p>Samples gold-labeled comments from the HopeEDI Tamil train split, asks Gemini
+to label them (without seeing the gold labels), and measures agreement.</p>
+<dl class="simple">
+<dt>Decision rule (rough guide):</dt><dd><ul class="simple">
+<li><p>agreement &gt;= ~0.85          -&gt; LLM labels are useful training signal</p></li>
+<li><p>agreement ~0.75-0.85        -&gt; usable with a confidence filter, marginal</p></li>
+<li><p>agreement &lt; ~0.75           -&gt; too noisy; skip the augmentation experiment</p></li>
+</ul>
+</dd>
+</dl>
+<p>The rule assumes disagreement means the LLM is wrong. Tamil scored 0.545 and
+the project proceeded anyway, because the blind audit in
+<code class="docutils literal notranslate"><span class="pre">evaluation/score_audit.py</span></code> showed the disagreement traces to the gold
+labels rather than to the labeller: a human reader who had never seen the
+LLM’s output overturned 52.0 % of the Tamil labels, and two independent LLM
+annotators agreed with each other at kappa ~0.84. For Tamil the low score is
+therefore the finding, not a disqualification, and the silver labels are used
+as a <em>second</em> standard to compare against – never as a better one.</p>
+<dl class="simple">
+<dt>Setup (free — no billing account needed):</dt><dd><ol class="arabic simple">
+<li><p>Go to <a class="reference external" href="https://aistudio.google.com">https://aistudio.google.com</a> -&gt; Get API key -&gt; Create API key</p></li>
+<li><p>Add to the repo-root .env:  GEMINI_API_KEY=AIza…</p></li>
+</ol>
+</dd>
+<dt>Usage (from anywhere):</dt><dd><p>$ python data_collection/llm_label_validate.py
+$ python data_collection/llm_label_validate.py –n 400 –model gemini-2.5-pro</p>
+</dd>
+</dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="llm_label_validate.build_prompt">
+<span class="sig-prename descclassname"><span class="pre">llm_label_validate.</span></span><span class="sig-name descname"><span class="pre">build_prompt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="_modules/llm_label_validate.html#build_prompt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_validate.build_prompt" title="Link to this definition"></a></dt>
+<dd><p>Render a batch of comments as a numbered labeling prompt.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>texts</strong> – The comments to label.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The prompt body, one numbered comment per line.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="llm_label_validate.label_batch">
+<span class="sig-prename descclassname"><span class="pre">llm_label_validate.</span></span><span class="sig-name descname"><span class="pre">label_batch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_key</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_retries</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="_modules/llm_label_validate.html#label_batch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_validate.label_batch" title="Link to this definition"></a></dt>
+<dd><p>One API call labeling up to BATCH_SIZE comments; retries on failures.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="llm_label_validate.load_api_key">
+<span class="sig-prename descclassname"><span class="pre">llm_label_validate.</span></span><span class="sig-name descname"><span class="pre">load_api_key</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="_modules/llm_label_validate.html#load_api_key"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_validate.load_api_key" title="Link to this definition"></a></dt>
+<dd><p>Read <code class="docutils literal notranslate"><span class="pre">GEMINI_API_KEY</span></code> from the repository-root <code class="docutils literal notranslate"><span class="pre">.env</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The API key.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>SystemExit</strong> – If <code class="docutils literal notranslate"><span class="pre">.env</span></code> is missing or holds no usable key. The key
+    is deliberately never committed, so a clear failure here is
+    preferable to an authentication error later.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="llm_label_validate.main">
+<span class="sig-prename descclassname"><span class="pre">llm_label_validate.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/llm_label_validate.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_validate.main" title="Link to this definition"></a></dt>
+<dd><p>Validate the LLM labeler against gold before it is trusted.</p>
+<p>Draws a stratified sample from a gold split, labels it with the chosen
+model and few-shot setting, and reports agreement with the gold labels
+as raw accuracy and Cohen’s kappa. This is the gate the silver track
+depends on: the labeler is only used at corpus scale once agreement on
+a language has been measured here.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="llm_label_validate.parse_labels">
+<span class="sig-prename descclassname"><span class="pre">llm_label_validate.</span></span><span class="sig-name descname"><span class="pre">parse_labels</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reply</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_expected</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="_modules/llm_label_validate.html#parse_labels"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_validate.parse_labels" title="Link to this definition"></a></dt>
+<dd><p>Extract {“labels”:[…]} from the model reply; None if malformed.</p>
+</dd></dl>
+
+</section>
+<section id="module-llm_label_corpus">
+<span id="batch-llm-labeling-data-collection-llm-label-corpus-py"></span><h3>Batch LLM labeling (<code class="docutils literal notranslate"><span class="pre">data_collection/llm_label_corpus.py</span></code>)<a class="headerlink" href="#module-llm_label_corpus" title="Link to this heading"></a></h3>
+<p>Batch-label the scraped corpora with the validated LLM labeler.</p>
+<p>Uses the SAME setup that was validated against gold labels
+(gemini-3.1-flash-lite + 30 gold few-shot examples; measured agreement:
+English 0.782, Malayalam 0.855): labels every comment in
+{lang}_corpus_clean.csv as HOPE (1) / NON_HOPE (0).</p>
+<p>Fully Resumable: labeled rows are appended to the output CSV incrementally
+and progress is tracked in a state file, so quota exhaustion, rate limits,
+or Ctrl+C lose nothing — rerun the same command to continue. When repeated HTTP 429 responses indicate that the daily
+quota is exhausted, it saves and exits cleanly.</p>
+<dl class="simple">
+<dt>Outputs:</dt><dd><p>data_collection/collected/{lang}_corpus_labeled.csv   (text, kind, label)
+data_collection/collected/label_state_{lang}.json</p>
+</dd>
+<dt>Usage (from anywhere):</dt><dd><p>$ python data_collection/llm_label_corpus.py –lang malayalam
+$ python data_collection/llm_label_corpus.py –lang tamil
+$ python data_collection/llm_label_corpus.py –lang english</p>
+</dd>
+</dl>
+<dl class="py exception">
+<dt class="sig sig-object py" id="llm_label_corpus.DailyQuotaExhausted">
+<em class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">llm_label_corpus.</span></span><span class="sig-name descname"><span class="pre">DailyQuotaExhausted</span></span><a class="reference internal" href="_modules/llm_label_corpus.html#DailyQuotaExhausted"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_corpus.DailyQuotaExhausted" title="Link to this definition"></a></dt>
+<dd><p>Raised when the Gemini free-tier daily quota is used up.</p>
+<p>Labeling catches this to checkpoint progress and exit cleanly, so a run
+spanning several days resumes where it stopped.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="llm_label_corpus.build_prompt">
+<span class="sig-prename descclassname"><span class="pre">llm_label_corpus.</span></span><span class="sig-name descname"><span class="pre">build_prompt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="_modules/llm_label_corpus.html#build_prompt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_corpus.build_prompt" title="Link to this definition"></a></dt>
+<dd><p>Render a batch of comments as a numbered labeling prompt.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>texts</strong> – The comments to label.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The prompt body, one numbered comment per line.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="llm_label_corpus.build_system_prompt">
+<span class="sig-prename descclassname"><span class="pre">llm_label_corpus.</span></span><span class="sig-name descname"><span class="pre">build_system_prompt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lang</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="_modules/llm_label_corpus.html#build_system_prompt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_corpus.build_system_prompt" title="Link to this definition"></a></dt>
+<dd><p>Few-shot prompt built exactly like the validated one (seed 7).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="llm_label_corpus.label_batch">
+<span class="sig-prename descclassname"><span class="pre">llm_label_corpus.</span></span><span class="sig-name descname"><span class="pre">label_batch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">system_prompt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">consecutive_429</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_retries</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/llm_label_corpus.html#label_batch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_corpus.label_batch" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="llm_label_corpus.load_api_key">
+<span class="sig-prename descclassname"><span class="pre">llm_label_corpus.</span></span><span class="sig-name descname"><span class="pre">load_api_key</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="_modules/llm_label_corpus.html#load_api_key"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_corpus.load_api_key" title="Link to this definition"></a></dt>
+<dd><p>Read <code class="docutils literal notranslate"><span class="pre">GEMINI_API_KEY</span></code> from the repository-root <code class="docutils literal notranslate"><span class="pre">.env</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The API key.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>SystemExit</strong> – If <code class="docutils literal notranslate"><span class="pre">.env</span></code> is missing or holds no usable key.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="llm_label_corpus.main">
+<span class="sig-prename descclassname"><span class="pre">llm_label_corpus.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/llm_label_corpus.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_corpus.main" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="llm_label_corpus.parse_labels">
+<span class="sig-prename descclassname"><span class="pre">llm_label_corpus.</span></span><span class="sig-name descname"><span class="pre">parse_labels</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reply</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_expected</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="_modules/llm_label_corpus.html#parse_labels"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#llm_label_corpus.parse_labels" title="Link to this definition"></a></dt>
+<dd><p>Extract the label list from a model reply.</p>
+<p>The reply is expected to contain a JSON object, but models sometimes
+wrap it in prose or code fences, so the JSON is located by pattern
+rather than by parsing the whole reply. A batch that cannot be parsed,
+or that returns the wrong number of labels, is rejected whole and
+retried rather than partially trusted.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>reply</strong> – Raw text returned by the model.</p></li>
+<li><p><strong>n_expected</strong> – Number of labels the batch should contain.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The labels in order, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if the reply could not be parsed.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-build_silver_datasets">
+<span id="silver-dataset-construction-data-collection-build-silver-datasets-py"></span><h3>Silver dataset construction (<code class="docutils literal notranslate"><span class="pre">data_collection/build_silver_datasets.py</span></code>)<a class="headerlink" href="#module-build_silver_datasets" title="Link to this heading"></a></h3>
+<p>Build silver-standard train/dev/test splits from the LLM-labeled corpora.</p>
+<p>Input : <code class="docutils literal notranslate"><span class="pre">data_collection/collected/{lang}_corpus_labeled.csv</span></code></p>
+<p>Output: <code class="docutils literal notranslate"><span class="pre">processed_silver/{lang}_{split}_silver.csv</span></code>
+(columns: text, label_str, label — same format as processed/, so all
+existing training/eval code works by just pointing at this folder)</p>
+<dl class="simple">
+<dt>Steps per language:</dt><dd><ol class="arabic simple">
+<li><p>Drop failed labels (label == -1) and exact-duplicate texts.</p></li>
+<li><p>CONTAMINATION CONTROL: drop any comment whose normalized text appears
+in the GOLD dev or test split — silver-trained models will later be
+evaluated on gold test, so silver training data must not contain it.</p></li>
+<li><p>Stratified 80/10/10 train/dev/test split (seed 42), preserving the
+corpus’s natural label distribution.</p></li>
+</ol>
+</dd>
+<dt>Usage (from anywhere):</dt><dd><p>$ python data_collection/build_silver_datasets.py</p>
+</dd>
+</dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="build_silver_datasets.build_language">
+<span class="sig-prename descclassname"><span class="pre">build_silver_datasets.</span></span><span class="sig-name descname"><span class="pre">build_language</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lang</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="reference internal" href="_modules/build_silver_datasets.html#build_language"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#build_silver_datasets.build_language" title="Link to this definition"></a></dt>
+<dd><p>Build contamination-controlled silver splits for one language.</p>
+<p>Drops rows the labeler could not label and exact duplicates, then
+removes any comment whose text also appears in the gold dev or test
+splits. That last step is what makes the gold/silver cross-evaluation
+meaningful: without it a silver-trained model could be scored on text it
+had already seen in training.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>lang</strong> – Language key, one of <code class="docutils literal notranslate"><span class="pre">english</span></code>, <code class="docutils literal notranslate"><span class="pre">tamil</span></code>, <code class="docutils literal notranslate"><span class="pre">malayalam</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A stats dict with the train, dev and test sizes and the Hope rate.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="build_silver_datasets.main">
+<span class="sig-prename descclassname"><span class="pre">build_silver_datasets.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/build_silver_datasets.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#build_silver_datasets.main" title="Link to this definition"></a></dt>
+<dd><p>Build silver splits for every language and print a summary table.</p>
+<p>Writes stratified 80/10/10 splits to the silver output directory and
+reports the resulting sizes and Hope rates per language.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="build_silver_datasets.norm">
+<span class="sig-prename descclassname"><span class="pre">build_silver_datasets.</span></span><span class="sig-name descname"><span class="pre">norm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="_modules/build_silver_datasets.html#norm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#build_silver_datasets.norm" title="Link to this definition"></a></dt>
+<dd><p>Normalization for overlap matching (case/whitespace-insensitive).</p>
+</dd></dl>
+
+</section>
+</section>
+<section id="diagnostic-investigation">
+<h2>Diagnostic investigation<a class="headerlink" href="#diagnostic-investigation" title="Link to this heading"></a></h2>
+<p>These modules implement the label-quality investigation, which is the main
+research contribution of the project: the blind annotation audit, the corpus
+domain profile, and the label-noise ceiling estimate.</p>
+<section id="module-build_audit_sheets">
+<span id="audit-sheet-construction-evaluation-build-audit-sheets-py"></span><h3>Audit sheet construction (<code class="docutils literal notranslate"><span class="pre">evaluation/build_audit_sheets.py</span></code>)<a class="headerlink" href="#module-build_audit_sheets" title="Link to this heading"></a></h3>
+<p>Build blind adjudication sheets for the three-language label audit.</p>
+<p>For each language, samples from both the agreement cell and the disagreement cell
+between the HopeEDI gold labels and the independent LLM labelling, shuffles them
+together, and writes two files:</p>
+<blockquote>
+<div><p>metrics/audit_sheet_&lt;lang&gt;.csv   the blind sheet: id + text + blank my_label
+metrics/audit_key_&lt;lang&gt;.csv     the key: id + gold + llm + which cell it came from</p>
+</div></blockquote>
+<p>Sampling both cells is what makes a dataset-level noise rate estimable. Sampling
+only disagreements, as the first pass did, can show mislabelling exists but cannot
+say how common it is.</p>
+<p>The sheet is blind so the annotator cannot anchor to the gold label.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="build_audit_sheets.script_of">
+<span class="sig-prename descclassname"><span class="pre">build_audit_sheets.</span></span><span class="sig-name descname"><span class="pre">script_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/build_audit_sheets.html#script_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#build_audit_sheets.script_of" title="Link to this definition"></a></dt>
+<dd><p>Classify a comment’s writing system.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>s</strong> – The comment text.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">&quot;native&quot;</span></code> when more than half the letters are Tamil or Malayalam
+characters, <code class="docutils literal notranslate"><span class="pre">&quot;romanized&quot;</span></code> when they are mostly Latin, and
+<code class="docutils literal notranslate"><span class="pre">&quot;other&quot;</span></code> when the text has no letters at all. Used to stratify
+the audit sample so native and romanised comments are both covered.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-score_audit">
+<span id="audit-scoring-evaluation-score-audit-py"></span><h3>Audit scoring (<code class="docutils literal notranslate"><span class="pre">evaluation/score_audit.py</span></code>)<a class="headerlink" href="#module-score_audit" title="Link to this heading"></a></h3>
+<p>Score a filled-in blind audit sheet against the key.</p>
+<p>Usage:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">score_audit</span><span class="o">.</span><span class="n">py</span> <span class="n">english</span>
+<span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">score_audit</span><span class="o">.</span><span class="n">py</span> <span class="n">tamil</span>
+<span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">score_audit</span><span class="o">.</span><span class="n">py</span> <span class="n">malayalam</span>
+</pre></div>
+</div>
+<p>Reads:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">metrics</span><span class="o">/</span><span class="n">audit_sheet_</span><span class="o">&lt;</span><span class="n">lang</span><span class="o">&gt;.</span><span class="n">csv</span>   <span class="p">(</span><span class="n">your</span> <span class="n">labels</span><span class="p">)</span>
+<span class="n">metrics</span><span class="o">/</span><span class="n">audit_key_</span><span class="o">&lt;</span><span class="n">lang</span><span class="o">&gt;.</span><span class="n">csv</span>     <span class="p">(</span><span class="n">gold</span> <span class="o">+</span> <span class="n">llm</span> <span class="o">+</span> <span class="n">which</span> <span class="n">cell</span><span class="p">)</span>
+<span class="n">the</span> <span class="n">original</span> <span class="n">llm_validation</span> <span class="n">file</span> <span class="p">(</span><span class="k">for</span> <span class="n">the</span> <span class="n">cell</span> <span class="n">sizes</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">full</span> <span class="n">pool</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Writes:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">metrics</span><span class="o">/</span><span class="n">audit_scored_</span><span class="o">&lt;</span><span class="n">lang</span><span class="o">&gt;.</span><span class="n">json</span>
+<span class="n">metrics</span><span class="o">/</span><span class="n">audit_disagreements_</span><span class="o">&lt;</span><span class="n">lang</span><span class="o">&gt;.</span><span class="n">csv</span>   <span class="o">&lt;-</span> <span class="n">second</span> <span class="k">pass</span> <span class="n">goes</span> <span class="n">here</span>
+</pre></div>
+</div>
+<p>Reports:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">kappa</span><span class="p">(</span><span class="n">you</span><span class="p">,</span> <span class="n">gold</span><span class="p">)</span>  <span class="n">how</span> <span class="n">far</span> <span class="n">your</span> <span class="n">reading</span> <span class="ow">is</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">dataset</span><span class="s1">&#39;s</span>
+<span class="n">kappa</span><span class="p">(</span><span class="n">you</span><span class="p">,</span> <span class="n">llm</span><span class="p">)</span>   <span class="n">how</span> <span class="n">far</span> <span class="n">your</span> <span class="n">reading</span> <span class="ow">is</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">LLM</span><span class="s1">&#39;s.  This is the number</span>
+                  <span class="n">that</span> <span class="n">licenses</span> <span class="n">using</span> <span class="n">the</span> <span class="n">LLM</span> <span class="n">on</span> <span class="n">languages</span> <span class="n">you</span> <span class="n">cannot</span> <span class="n">read</span><span class="o">.</span>
+<span class="n">noise</span> <span class="n">rate</span>        <span class="n">the</span> <span class="n">fraction</span> <span class="n">of</span> <span class="n">the</span> <span class="n">whole</span> <span class="n">usable</span> <span class="n">pool</span> <span class="n">whose</span> <span class="n">gold</span> <span class="n">label</span> <span class="n">you</span>
+                  <span class="n">would</span> <span class="n">overturn</span><span class="p">,</span> <span class="n">estimated</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">two</span> <span class="n">cells</span> <span class="n">separately</span> <span class="ow">and</span>
+                  <span class="n">recombined</span> <span class="n">by</span> <span class="n">their</span> <span class="n">true</span> <span class="n">sizes</span><span class="o">.</span>
+</pre></div>
+</div>
+<dl class="py function">
+<dt class="sig sig-object py" id="score_audit.main">
+<span class="sig-prename descclassname"><span class="pre">score_audit.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lang</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/score_audit.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#score_audit.main" title="Link to this definition"></a></dt>
+<dd><p>Score one filled-in audit sheet against its key.</p>
+<p>Validates the sheet before trusting any number out of it: a sheet with
+blank verdicts exits with an error rather than silently scoring a
+partial audit. Reports the overturn rate against the dataset’s gold
+labels and Cohen’s kappa between each pair of annotators.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>lang</strong> – Language key, one of <code class="docutils literal notranslate"><span class="pre">english</span></code>, <code class="docutils literal notranslate"><span class="pre">tamil</span></code>, <code class="docutils literal notranslate"><span class="pre">malayalam</span></code>.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>SystemExit</strong> – If any row still has an empty <code class="docutils literal notranslate"><span class="pre">my_label</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="score_audit.pct">
+<span class="sig-prename descclassname"><span class="pre">score_audit.</span></span><span class="sig-name descname"><span class="pre">pct</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/score_audit.html#pct"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#score_audit.pct" title="Link to this definition"></a></dt>
+<dd><p>Format a rate as a percentage for the audit tables.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>x</strong> – A rate in [0, 1], or NaN when the cell has no data.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The value as a right-aligned percentage, or <code class="docutils literal notranslate"><span class="pre">&quot;n/a&quot;</span></code> for NaN.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="score_audit.weighted_kappa">
+<span class="sig-prename descclassname"><span class="pre">score_audit.</span></span><span class="sig-name descname"><span class="pre">weighted_kappa</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/score_audit.html#weighted_kappa"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#score_audit.weighted_kappa" title="Link to this definition"></a></dt>
+<dd><p>Cohen’s kappa on a confusion matrix built with per-row weights.</p>
+<p>The audit sheet over-samples the disagreement cell on purpose, so an
+unweighted kappa measures the sampling design as much as the labelling.
+Giving each row the weight (cell size in pool)/(rows sampled from cell)
+puts the two cells back in their true proportions.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="score_audit.wilson">
+<span class="sig-prename descclassname"><span class="pre">score_audit.</span></span><span class="sig-name descname"><span class="pre">wilson</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.96</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/score_audit.html#wilson"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#score_audit.wilson" title="Link to this definition"></a></dt>
+<dd><p>95% Wilson interval for a proportion. Behaves sensibly at k=0 and k=n,
+which a normal-approximation interval does not.</p>
+</dd></dl>
+
+</section>
+<section id="module-finalize_audit">
+<span id="audit-finalisation-evaluation-finalize-audit-py"></span><h3>Audit finalisation (<code class="docutils literal notranslate"><span class="pre">evaluation/finalize_audit.py</span></code>)<a class="headerlink" href="#module-finalize_audit" title="Link to this heading"></a></h3>
+<p>Fold the adjudication verdicts back into the noise-rate estimate.</p>
+<p>Usage:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">finalize_audit</span><span class="o">.</span><span class="n">py</span> <span class="n">english</span>
+</pre></div>
+</div>
+<p>Reads:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">metrics</span><span class="o">/</span><span class="n">audit_disagreements_</span><span class="o">&lt;</span><span class="n">lang</span><span class="o">&gt;.</span><span class="n">csv</span>   <span class="p">(</span><span class="n">verdict</span> <span class="n">column</span> <span class="n">filled</span> <span class="ow">in</span><span class="p">)</span>
+<span class="n">metrics</span><span class="o">/</span><span class="n">audit_scored_</span><span class="o">&lt;</span><span class="n">lang</span><span class="o">&gt;.</span><span class="n">json</span>         <span class="p">(</span><span class="n">pool</span> <span class="ow">and</span> <span class="n">sample</span> <span class="n">sizes</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Writes:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">metrics</span><span class="o">/</span><span class="n">audit_verdicts_</span><span class="o">&lt;</span><span class="n">lang</span><span class="o">&gt;.</span><span class="n">csv</span>        <span class="n">backup</span><span class="p">,</span> <span class="n">so</span> <span class="n">a</span> <span class="n">stray</span> <span class="n">re</span><span class="o">-</span><span class="n">run</span> <span class="n">of</span>
+                                         <span class="n">score_audit</span><span class="o">.</span><span class="n">py</span> <span class="n">cannot</span> <span class="n">destroy</span>
+                                         <span class="n">the</span> <span class="n">hand</span><span class="o">-</span><span class="n">entered</span> <span class="n">verdicts</span>
+<span class="n">metrics</span><span class="o">/</span><span class="n">audit_final_</span><span class="o">&lt;</span><span class="n">lang</span><span class="o">&gt;.</span><span class="n">json</span>
+</pre></div>
+</div>
+<p>Produces three nested rates rather than one, because they answer three
+different objections:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">strict</span>     <span class="n">gold_error</span> <span class="n">only</span><span class="o">.</span>  <span class="n">Cannot</span> <span class="n">be</span> <span class="n">explained</span> <span class="n">away</span> <span class="k">as</span> <span class="n">a</span> <span class="n">guideline</span>
+           <span class="n">difference</span><span class="p">,</span> <span class="n">so</span> <span class="n">this</span> <span class="ow">is</span> <span class="n">the</span> <span class="n">defensible</span> <span class="n">headline</span><span class="o">.</span>
+<span class="n">defensible</span> <span class="n">strict</span> <span class="o">+</span> <span class="n">guideline</span><span class="o">.</span>  <span class="n">Everything</span> <span class="n">a</span> <span class="n">careful</span> <span class="n">annotator</span> <span class="n">would</span>
+           <span class="n">relabel</span><span class="p">,</span> <span class="n">whatever</span> <span class="n">the</span> <span class="n">reason</span><span class="o">.</span>
+<span class="nb">all</span>        <span class="n">every</span> <span class="n">overturn</span><span class="p">,</span> <span class="n">ambiguous</span> <span class="n">included</span><span class="o">.</span>  <span class="n">The</span> <span class="n">upper</span> <span class="n">bound</span><span class="p">,</span> <span class="ow">and</span> <span class="n">the</span>
+           <span class="n">figure</span> <span class="n">score_audit</span><span class="o">.</span><span class="n">py</span> <span class="n">already</span> <span class="n">reported</span><span class="o">.</span>
+</pre></div>
+</div>
+<dl class="py function">
+<dt class="sig sig-object py" id="finalize_audit.main">
+<span class="sig-prename descclassname"><span class="pre">finalize_audit.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lang</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/finalize_audit.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#finalize_audit.main" title="Link to this definition"></a></dt>
+<dd><p>Fold the adjudication verdicts back into the noise-rate estimate.</p>
+<p>Backs up the verdict file before touching it, then recomputes the
+indefensible-label rate per cell and combines the cells at their pool
+shares, so the reported rate reflects the sampling design rather than
+the raw sheet proportions. Confidence bounds are combined the same way.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>lang</strong> – Language key, one of <code class="docutils literal notranslate"><span class="pre">english</span></code>, <code class="docutils literal notranslate"><span class="pre">tamil</span></code>, <code class="docutils literal notranslate"><span class="pre">malayalam</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="finalize_audit.pct">
+<span class="sig-prename descclassname"><span class="pre">finalize_audit.</span></span><span class="sig-name descname"><span class="pre">pct</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/finalize_audit.html#pct"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#finalize_audit.pct" title="Link to this definition"></a></dt>
+<dd><p>Format a rate as a percentage for the audit tables.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>x</strong> – A rate in [0, 1], or NaN when the cell has no data.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The value as a right-aligned percentage, or <code class="docutils literal notranslate"><span class="pre">&quot;n/a&quot;</span></code> for NaN.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="finalize_audit.wilson">
+<span class="sig-prename descclassname"><span class="pre">finalize_audit.</span></span><span class="sig-name descname"><span class="pre">wilson</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.96</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/finalize_audit.html#wilson"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#finalize_audit.wilson" title="Link to this definition"></a></dt>
+<dd><p>Wilson score interval for a binomial proportion.</p>
+<p>Preferred to the normal approximation because several audit cells have
+small counts or proportions near zero, where the normal interval can
+run below zero.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Number of successes.</p></li>
+<li><p><strong>n</strong> – Number of trials.</p></li>
+<li><p><strong>z</strong> – Standard normal quantile; 1.96 gives a 95% interval.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The <code class="docutils literal notranslate"><span class="pre">(lower,</span> <span class="pre">upper)</span></code> bounds, clipped to [0, 1], or <code class="docutils literal notranslate"><span class="pre">(nan,</span> <span class="pre">nan)</span></code>
+when <code class="docutils literal notranslate"><span class="pre">n</span></code> is zero.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-check_domain">
+<span id="corpus-domain-profile-evaluation-check-domain-py"></span><h3>Corpus domain profile (<code class="docutils literal notranslate"><span class="pre">evaluation/check_domain.py</span></code>)<a class="headerlink" href="#module-check_domain" title="Link to this heading"></a></h3>
+<p>Profile what the three HopeEDI language subsets are actually about.</p>
+<p>Run from the repo root:  python evaluation/check_domain.py</p>
+<p>Motivation: the Tamil subset reads like a consumer-tech and news comment
+section rather than content about equality, diversity and inclusion. If that is
+so, a Hope label on half of it is not a boundary a model could learn, which
+would explain a ceiling that survives every modelling intervention. Tested
+three ways, none of which needs the reader to know Tamil or Malayalam.</p>
+<ol class="arabic simple">
+<li><p>Lexicon prevalence. All three subsets code-mix heavily with English, so an
+English-loanword scan reaches Tamil and Malayalam script as well as
+romanised text. Two lexicons: EDI topics, and consumer-tech / news topics.
+Read the RATIO rather than either absolute figure: absolute prevalence
+depends on how long the word lists are, which is arbitrary.</p></li>
+<li><p>Top tokens. The most frequent Latin-script content words per language,
+computed independently of the lexicons.</p></li>
+<li><p>Script mix, comment length and class balance, as context.</p></li>
+</ol>
+<p>Runs over the full corpora the models were trained on (<code class="docutils literal notranslate"><span class="pre">processed/*.csv</span></code>,
+train + dev + test), and repeats the lexicon figures on the 400-row LLM
+validation samples for comparison.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="check_domain.load">
+<span class="sig-prename descclassname"><span class="pre">check_domain.</span></span><span class="sig-name descname"><span class="pre">load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paths</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/check_domain.html#load"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#check_domain.load" title="Link to this definition"></a></dt>
+<dd><p>Load and concatenate the corpus files for one language.</p>
+<p>Missing paths are skipped rather than raising, so the profile can be
+built from whichever splits are present. When no known text column is
+found, the first object-dtype column is used.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>paths</strong> – Candidate corpus paths for the language.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A tuple <code class="docutils literal notranslate"><span class="pre">(frame,</span> <span class="pre">used_paths)</span></code>, where <code class="docutils literal notranslate"><span class="pre">frame</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> if no
+file could be read.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="check_domain.main">
+<span class="sig-prename descclassname"><span class="pre">check_domain.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/check_domain.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#check_domain.main" title="Link to this definition"></a></dt>
+<dd><p>Profile all three language subsets and print the comparison tables.</p>
+<p>Covers the full corpora, a matched sample and the label balance, so the
+EDI-prevalence comparison is not an artefact of differing subset sizes.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="check_domain.pick">
+<span class="sig-prename descclassname"><span class="pre">check_domain.</span></span><span class="sig-name descname"><span class="pre">pick</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">d</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/check_domain.html#pick"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#check_domain.pick" title="Link to this definition"></a></dt>
+<dd><p>Return the first column name present in a DataFrame.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>d</strong> – The DataFrame to inspect.</p></li>
+<li><p><strong>names</strong> – Candidate column names, in order of preference.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The first matching name, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if none are present. Lets the
+profiler read corpora whose text column is named differently.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="check_domain.profile">
+<span class="sig-prename descclassname"><span class="pre">check_domain.</span></span><span class="sig-name descname"><span class="pre">profile</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/check_domain.html#profile"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#check_domain.profile" title="Link to this definition"></a></dt>
+<dd><p>Measure what a set of comments is about.</p>
+<p>Counts how many comments contain EDI vocabulary and how many contain
+technology or news vocabulary, alongside script mix and token
+frequencies. The EDI share is the figure that matters: it tests whether
+a language subset actually contains the equality, diversity and
+inclusion content the benchmark is supposed to be about.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>texts</strong> – The comments to profile.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A dict of counts, rates and the most frequent content tokens.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="check_domain.table">
+<span class="sig-prename descclassname"><span class="pre">check_domain.</span></span><span class="sig-name descname"><span class="pre">table</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/check_domain.html#table"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#check_domain.table" title="Link to this definition"></a></dt>
+<dd><p>Print one domain-profile table.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>title</strong> – Heading shown above the table.</p></li>
+<li><p><strong>store</strong> – Per-language profile dicts from <a class="reference internal" href="#check_domain.profile" title="check_domain.profile"><code class="xref py py-func docutils literal notranslate"><span class="pre">profile()</span></code></a>.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-ceiling">
+<span id="label-noise-ceiling-evaluation-ceiling-py"></span><h3>Label-noise ceiling (<code class="docutils literal notranslate"><span class="pre">evaluation/ceiling.py</span></code>)<a class="headerlink" href="#module-ceiling" title="Link to this heading"></a></h3>
+<p>Estimate the label-noise ceiling: the macro F1 a PERFECT classifier would
+score when graded against the observed, noisy test labels.</p>
+<p>Run from the repo root:  python evaluation/ceiling.py</p>
+<p>Idea. If a share of the test labels is wrong, then a classifier that outputs
+the true label for every comment still disagrees with the answer key on those
+rows, and so cannot score 1.0. The attainable score is bounded by how noisy
+the key is. Comparing that bound against what the models actually reached says
+how much of the remaining gap is the model’s fault and how much is the data’s.</p>
+<p>Noise is modelled class-conditionally, because the audit found it is strongly
+asymmetric – most errors are comments labelled Hope that are not. So two
+rates per language:</p>
+<blockquote>
+<div><p>rho_1 = P(the label is wrong | the key says Hope)
+rho_0 = P(the label is wrong | the key says Non_hope)</p>
+</div></blockquote>
+<p>Both are estimated from the audit sheets, with each sampled row weighted by
+(cell size in the pool) / (rows sampled from that cell), since the sheets
+deliberately over-sample the disagreement cell.</p>
+<p>Two bands, as elsewhere: strict counts only overturns adjudicated gold_error;
+all counts every overturn.</p>
+<p>Then, for the real test split of each language, the observed labels are
+perturbed by those rates to produce a draw of the true labels, a perfect
+classifier is taken to output those true labels, and macro F1 is computed
+against the observed labels. Averaged over many draws.</p>
+<dl class="simple">
+<dt>Methodological assumptions:</dt><dd><ul class="simple">
+<li><p>the annotator’s judgement is treated as ground truth;</p></li>
+<li><p>noise is independent of the text given the class, which is unlikely to hold
+exactly and makes this an optimistic bound on the ceiling;</p></li>
+<li><p>rates estimated on the 400-row validation pool are applied to the test
+split.</p></li>
+</ul>
+</dd>
+</dl>
+<p>Result. The estimated ceiling was exceeded by several trained configurations.
+That is itself the finding: the assumption of text-independent,
+class-conditional label noise does not adequately describe this benchmark.
+Models appear to learn systematic annotation patterns and reproduce them at
+evaluation time, which a noise model of this form cannot represent. The
+estimate is therefore reported as a negative result rather than as a bound.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="ceiling.ceiling">
+<span class="sig-prename descclassname"><span class="pre">ceiling.</span></span><span class="sig-name descname"><span class="pre">ceiling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">obs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/ceiling.html#ceiling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ceiling.ceiling" title="Link to this definition"></a></dt>
+<dd><p>Expected macro F1 of a perfect classifier graded against noisy labels.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ceiling.pick">
+<span class="sig-prename descclassname"><span class="pre">ceiling.</span></span><span class="sig-name descname"><span class="pre">pick</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">d</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/ceiling.html#pick"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ceiling.pick" title="Link to this definition"></a></dt>
+<dd><p>Return the first column name present in a DataFrame.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>d</strong> – The DataFrame to inspect.</p></li>
+<li><p><strong>names</strong> – Candidate column names, in order of preference.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The first matching name, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if none are present.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ceiling.rates">
+<span class="sig-prename descclassname"><span class="pre">ceiling.</span></span><span class="sig-name descname"><span class="pre">rates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lang</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/ceiling.html#rates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ceiling.rates" title="Link to this definition"></a></dt>
+<dd><p>Weighted class-conditional noise rates for one language.</p>
+</dd></dl>
+
+</section>
+<section id="module-rebuild_summary">
+<span id="sweep-summary-rebuild-evaluation-rebuild-summary-py"></span><h3>Sweep summary rebuild (<code class="docutils literal notranslate"><span class="pre">evaluation/rebuild_summary.py</span></code>)<a class="headerlink" href="#module-rebuild_summary" title="Link to this heading"></a></h3>
+<p>Rebuild the sweep summary table from the per-run log.</p>
+<p>Run from the repo root:  python evaluation/rebuild_summary.py</p>
+<p>metrics/sweep_summary.json currently holds only the Malayalam entries: the
+Malayalam sweep was run in a separate session and wrote the file rather than
+merging into it, so the Tamil entries were lost. The per-run log,
+metrics/sweep_results.json, still has every run, so the summary is
+reconstructible.</p>
+<p>Selection rule, matching the sweep: the learning rate is chosen on DEV at the
+grid seed, then that learning rate is replicated across the extra seeds and the
+TEST figures are reported as a mean and standard deviation over seeds. Dev
+decides, test reports.</p>
+<p>Writes the merged summary back to metrics/sweep_summary.json, keeping any
+existing keys it does not recompute.</p>
+</section>
+</section>
+<section id="indices">
+<h2>Indices<a class="headerlink" href="#indices" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="genindex.html"><span class="std std-ref">Index</span></a></p></li>
+<li><p><a class="reference internal" href="py-modindex.html"><span class="std std-ref">Module Index</span></a></p></li>
+<li><p><a class="reference internal" href="search.html"><span class="std std-ref">Search Page</span></a></p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Anjana Kopparthi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

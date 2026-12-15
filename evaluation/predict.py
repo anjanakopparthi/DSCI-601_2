@@ -53,6 +53,19 @@ SAMPLES = {
 
 
 def load_models(lang: str):
+    """Load the saved pipeline and rule patterns for one language.
+
+    Args:
+        lang: Language key, one of ``english``, ``tamil``, ``malayalam``.
+
+    Returns:
+        A tuple ``(model, pos_patterns, neg_patterns)``. The pattern lists
+        are empty when no rule bundle has been saved for the language.
+
+    Raises:
+        SystemExit: If the base model file does not exist, with a message
+            pointing at ``training/train_all.py``.
+    """
     models_dir = BASE_DIR / "models"
     base_path = models_dir / f"hope_{lang}_model.pkl"
     rules_path = models_dir / f"hope_{lang}_model_with_rules.pkl"
@@ -67,6 +80,17 @@ def load_models(lang: str):
 
 
 def show(model, pos, neg, texts):
+    """Print base and rule-adjusted predictions side by side.
+
+    Rows where the rule layer changed the decision are marked, which makes
+    the effect of the lexicon rules visible at a glance.
+
+    Args:
+        model: A fitted scikit-learn pipeline.
+        pos: Positive (Hope) rule patterns.
+        neg: Negative (Non-hope) rule patterns.
+        texts: The sentences to classify.
+    """
     base = model.predict(texts)
     adjusted = predict_with_rules(model, texts, pos, neg)
     print(f"\n{'text':<50}{'base':>6}{'rules':>7}")
@@ -81,6 +105,12 @@ def show(model, pos, neg, texts):
 
 
 def main():
+    """Command-line entry point for live predictions.
+
+    Takes a language, then either ``--text`` with one or more sentences,
+    ``--interactive`` to type sentences one at a time, or neither, in which
+    case a built-in set of demonstration sentences is used.
+    """
     parser = argparse.ArgumentParser(description="Live hope-speech predictions")
     parser.add_argument("language", choices=["english", "tamil", "malayalam"])
     parser.add_argument("--text", nargs="+", help="your own sentence(s)")

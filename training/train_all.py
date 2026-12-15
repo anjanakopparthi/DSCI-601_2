@@ -16,7 +16,7 @@ Fixes over the previous version:
     3. The rules variant is actually EVALUATED on dev and test (previously it
        was saved but never scored).
     4. Reports accuracy, macro F1, weighted F1, and Hope-class F1 (macro and
-       Hope F1 are the honest numbers on imbalanced data).
+       Hope-class F1 are the informative metrics on imbalanced data).
     5. All metrics are saved to metrics/baseline_metrics.json for later
        comparison against XLM-R.
     6. random_state everywhere for reproducibility.
@@ -220,6 +220,14 @@ def train_language(lang: str, lang_cfg: dict, processed_dir: Path,
 # ============================================================
 
 def main():
+    """Train and persist the TF-IDF + Logistic Regression baseline per language.
+
+    For each language in ``config.json``, fits the vectoriser and classifier
+    on the processed training split, evaluates on dev and test, writes the
+    fitted pipeline to ``models/`` and the metric JSON to ``metrics/``, and
+    prints a comparison table. Hyperparameters come from the ``training``
+    block of the config, so no values are hard-coded here.
+    """
     # Repo root = one level above the folder this script lives in.
     # Works from any working directory (terminal, VS Code debugger, etc.)
     base_dir = Path(__file__).resolve().parent.parent

@@ -6,16 +6,16 @@ from pathlib import Path
 # Configuration - Using relative paths
 # ---------------------------------------------------
 base_dir = Path.cwd()  # Current directory (DSCI-601_2)
-initial_data_dir = base_dir / "initial_data"
+data_dir = base_dir / "data"
 processed_dir = base_dir / "processed"
 
 # Create processed directory if it doesn't exist
 processed_dir.mkdir(exist_ok=True)
 
 # Malayalam dataset paths (without "hope" in filename)
-train_path = initial_data_dir / "malayalam_train.csv"
-dev_path = initial_data_dir / "malayalam_dev.csv"
-test_path = initial_data_dir / "malayalam_test.csv"
+train_path = data_dir / "malayalam_train.csv"
+dev_path = data_dir / "malayalam_dev.csv"
+test_path = data_dir / "malayalam_test.csv"
 
 lang = "malayalam"
 

@@ -17,7 +17,7 @@ three ways, none of which needs the reader to know Tamil or Malayalam.
    computed independently of the lexicons.
 3. Script mix, comment length and class balance, as context.
 
-Runs over the full corpora the models were trained on (processed/*.csv,
+Runs over the full corpora the models were trained on (``processed/*.csv``,
 train + dev + test), and repeats the lexicon figures on the 400-row LLM
 validation samples for comparison.
 """
@@ -74,6 +74,16 @@ LABELCOLS = ["label", "Label", "category", "class"]
 
 
 def pick(d, names):
+    """Return the first column name present in a DataFrame.
+
+    Args:
+        d: The DataFrame to inspect.
+        names: Candidate column names, in order of preference.
+
+    Returns:
+        The first matching name, or ``None`` if none are present. Lets the
+        profiler read corpora whose text column is named differently.
+    """
     for c in names:
         if c in d.columns:
             return c
@@ -81,6 +91,19 @@ def pick(d, names):
 
 
 def load(paths):
+    """Load and concatenate the corpus files for one language.
+
+    Missing paths are skipped rather than raising, so the profile can be
+    built from whichever splits are present. When no known text column is
+    found, the first object-dtype column is used.
+
+    Args:
+        paths: Candidate corpus paths for the language.
+
+    Returns:
+        A tuple ``(frame, used_paths)``, where ``frame`` is ``None`` if no
+        file could be read.
+    """
     frames, used = [], []
     for p in paths:
         if not p.exists():
@@ -100,6 +123,20 @@ def load(paths):
 
 
 def profile(texts):
+    """Measure what a set of comments is about.
+
+    Counts how many comments contain EDI vocabulary and how many contain
+    technology or news vocabulary, alongside script mix and token
+    frequencies. The EDI share is the figure that matters: it tests whether
+    a language subset actually contains the equality, diversity and
+    inclusion content the benchmark is supposed to be about.
+
+    Args:
+        texts: The comments to profile.
+
+    Returns:
+        A dict of counts, rates and the most frequent content tokens.
+    """
     edi = tech = nat = rom = 0
     toks, lens = Counter(), []
     for t in texts:
@@ -119,6 +156,12 @@ def profile(texts):
 
 
 def table(title, store):
+    """Print one domain-profile table.
+
+    Args:
+        title: Heading shown above the table.
+        store: Per-language profile dicts from :func:`profile`.
+    """
     print(f"\n{title}\n")
     print(f"  {'language':<11} {'n':>7} {'EDI topics':>12} {'tech / news':>13} "
           f"{'ratio':>8}")
@@ -134,6 +177,11 @@ def table(title, store):
 
 
 def main():
+    """Profile all three language subsets and print the comparison tables.
+
+    Covers the full corpora, a matched sample and the label balance, so the
+    EDI-prevalence comparison is not an artefact of differing subset sizes.
+    """
     corpus, sample, balance, sources = {}, {}, {}, {}
     for l in LANGS:
         d, used = load(CORPUS[l])

@@ -1,13 +1,22 @@
 """
 Validate LLM labeling quality BEFORE using it for data augmentation.
 
-Samples gold-labeled comments from the HopeEDI Tamil train split, asks Claude
+Samples gold-labeled comments from the HopeEDI Tamil train split, asks Gemini
 to label them (without seeing the gold labels), and measures agreement.
 
 Decision rule (rough guide):
     - agreement >= ~0.85          -> LLM labels are useful training signal
     - agreement ~0.75-0.85        -> usable with a confidence filter, marginal
     - agreement < ~0.75           -> too noisy; skip the augmentation experiment
+
+The rule assumes disagreement means the LLM is wrong. Tamil scored 0.545 and
+the project proceeded anyway, because the blind audit in
+``evaluation/score_audit.py`` showed the disagreement traces to the gold
+labels rather than to the labeller: a human reader who had never seen the
+LLM's output overturned 52.0 % of the Tamil labels, and two independent LLM
+annotators agreed with each other at kappa ~0.84. For Tamil the low score is
+therefore the finding, not a disqualification, and the silver labels are used
+as a *second* standard to compare against -- never as a better one.
 
 Setup (free — no billing account needed):
     1. Go to https://aistudio.google.com -> Get API key -> Create API key
@@ -61,6 +70,16 @@ with exactly one entry per comment, no other text."""
 # ============================================================
 
 def load_api_key() -> str:
+    """Read ``GEMINI_API_KEY`` from the repository-root ``.env``.
+
+    Returns:
+        The API key.
+
+    Raises:
+        SystemExit: If ``.env`` is missing or holds no usable key. The key
+            is deliberately never committed, so a clear failure here is
+            preferable to an authentication error later.
+    """
     env_path = BASE_DIR / ".env"
     if not env_path.exists():
         sys.exit(f".env not found at {env_path}")
@@ -75,6 +94,14 @@ def load_api_key() -> str:
 
 
 def build_prompt(texts: list[str]) -> str:
+    """Render a batch of comments as a numbered labeling prompt.
+
+    Args:
+        texts: The comments to label.
+
+    Returns:
+        The prompt body, one numbered comment per line.
+    """
     lines = [f"{i + 1}. {t}" for i, t in enumerate(texts)]
     return "Label these comments:\n\n" + "\n".join(lines)
 
@@ -156,6 +183,14 @@ def label_batch(texts: list[str], api_key: str, model: str,
 # ============================================================
 
 def main():
+    """Validate the LLM labeler against gold before it is trusted.
+
+    Draws a stratified sample from a gold split, labels it with the chosen
+    model and few-shot setting, and reports agreement with the gold labels
+    as raw accuracy and Cohen's kappa. This is the gate the silver track
+    depends on: the labeler is only used at corpus scale once agreement on
+    a language has been measured here.
+    """
     parser = argparse.ArgumentParser(description="Validate LLM labels vs gold")
     parser.add_argument("--n", type=int, default=400,
                         help="sample size (default 400, stratified)")

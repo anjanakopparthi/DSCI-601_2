@@ -7,18 +7,18 @@ from sklearn.utils import resample
 #    These are the ORIGINAL files with "text;label;" in one column
 # ============================================================
 
-# FIXED: Updated paths to point to initial_data folder
+# FIXED: Updated paths to point to data folder
 base_dir = Path.cwd()  # Current directory (DSCI-601_2)
-initial_data_dir = base_dir / "initial_data"
+data_dir = base_dir / "data"
 processed_dir = base_dir / "processed"
 
 # Create processed directory if it doesn't exist
 processed_dir.mkdir(exist_ok=True)
 
-# Read from initial_data
-train_path = initial_data_dir / "english_hope_train.csv"
-dev_path   = initial_data_dir / "english_hope_dev.csv"
-test_path  = initial_data_dir / "english_hope_test.csv"
+# Read from data
+train_path = data_dir / "english_hope_train.csv"
+dev_path   = data_dir / "english_hope_dev.csv"
+test_path  = data_dir / "english_hope_test.csv"
 
 # ============================================================
 # 2. Helper: split "text;label;" into text + label_str

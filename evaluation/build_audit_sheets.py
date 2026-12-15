@@ -28,6 +28,17 @@ FILES = {
 }
 
 def script_of(s):
+    """Classify a comment's writing system.
+
+    Args:
+        s: The comment text.
+
+    Returns:
+        ``"native"`` when more than half the letters are Tamil or Malayalam
+        characters, ``"romanized"`` when they are mostly Latin, and
+        ``"other"`` when the text has no letters at all. Used to stratify
+        the audit sample so native and romanised comments are both covered.
+    """
     s = str(s)
     nat = sum(1 for ch in s if "஀" <= ch <= "௿" or "ഀ" <= ch <= "ൿ")
     lat = sum(1 for ch in s if ch.isascii() and ch.isalpha())
@@ -35,49 +46,65 @@ def script_of(s):
         return "other"
     return "native" if nat / (nat + lat) > 0.5 else "romanized"
 
-print(f"{'language':<11} {'usable':>7} {'agree':>7} {'disagree':>9}   sampled")
-print("-" * 62)
+if __name__ == "__main__":
+    print(f"{'language':<11} {'usable':>7} {'agree':>7} {'disagree':>9}   sampled")
+    print("-" * 62)
 
-for lang, path in FILES.items():
-    d = pd.read_csv(path).reset_index(drop=True)
-    d["row_id"] = [f"{lang[:2]}{i:04d}" for i in range(len(d))]
-    usable = d[d["llm_label"].isin([0, 1])].copy()
+    for lang, path in FILES.items():
+        d = pd.read_csv(path).reset_index(drop=True)
+        d["row_id"] = [f"{lang[:2]}{i:04d}" for i in range(len(d))]
+        usable = d[d["llm_label"].isin([0, 1])].copy()
 
-    agree    = usable[usable["label"] == usable["llm_label"]]
-    disagree = usable[usable["label"] != usable["llm_label"]]
+        agree    = usable[usable["label"] == usable["llm_label"]]
+        disagree = usable[usable["label"] != usable["llm_label"]]
 
-    # stratify each cell by the gold class so neither class is missed
-    def take(df, n):
-        if len(df) <= n:
-            return df
-        per = max(1, n // df["label"].nunique())
-        out = (df.groupby("label", group_keys=False)
-                 .apply(lambda g: g.sample(min(len(g), per), random_state=SEED)))
-        if len(out) < n:                       # top up from whatever is left
-            rest = df.drop(out.index)
-            out = pd.concat([out, rest.sample(min(len(rest), n - len(out)),
-                                              random_state=SEED)])
-        return out
+        # stratify each cell by the gold class so neither class is missed
+        def take(df, n):
+            """Draw a label-stratified sample of at most ``n`` rows.
 
-    sa, sd = take(agree, N_AGREE), take(disagree, N_DISAGREE)
-    sa = sa.assign(cell="agree"); sd = sd.assign(cell="disagree")
+            Samples evenly across labels so the audit sheet is not dominated by the
+            majority class, then tops up from the remainder if the per-label quota
+            did not fill the target. Sampling is seeded, so the sheet is
+            reproducible.
 
-    sample = pd.concat([sa, sd]).sample(frac=1.0, random_state=SEED).reset_index(drop=True)
-    sample["script"] = sample["text"].map(script_of)
+            Args:
+                df: Rows to sample from.
+                n: Target number of rows.
 
-    # the blind sheet — no gold, no llm label
-    sheet = sample[["row_id", "text"]].copy()
-    sheet["my_label"] = ""      # 1 = Hope, 0 = Non_hope
-    sheet["note"] = ""          # gold error / guideline / ambiguous / sarcasm / unclear
-    sheet.to_csv(ROOT / f"metrics/audit_sheet_{lang}.csv", index=False)
+            Returns:
+                The sampled rows, or ``df`` unchanged when it already has at most
+                ``n`` rows.
+            """
+            if len(df) <= n:
+                return df
+            per = max(1, n // df["label"].nunique())
+            out = (df.groupby("label", group_keys=False)
+                     .apply(lambda g: g.sample(min(len(g), per), random_state=SEED)))
+            if len(out) < n:                       # top up from whatever is left
+                rest = df.drop(out.index)
+                out = pd.concat([out, rest.sample(min(len(rest), n - len(out)),
+                                                  random_state=SEED)])
+            return out
 
-    # the key, kept separate
-    sample[["row_id", "label", "llm_label", "cell", "script"]].to_csv(
-        ROOT / f"metrics/audit_key_{lang}.csv", index=False)
+        sa, sd = take(agree, N_AGREE), take(disagree, N_DISAGREE)
+        sa = sa.assign(cell="agree"); sd = sd.assign(cell="disagree")
 
-    print(f"{lang:<11} {len(usable):>7} {len(agree):>7} {len(disagree):>9}   "
-          f"{len(sa)} agree + {len(sd)} disagree = {len(sample)}")
+        sample = pd.concat([sa, sd]).sample(frac=1.0, random_state=SEED).reset_index(drop=True)
+        sample["script"] = sample["text"].map(script_of)
 
-print()
-print("Blind sheets  -> metrics/audit_sheet_<lang>.csv   (fill in my_label: 1 = Hope, 0 = Non_hope)")
-print("Keys          -> metrics/audit_key_<lang>.csv     (do not open until the sheet is filled)")
+        # the blind sheet — no gold, no llm label
+        sheet = sample[["row_id", "text"]].copy()
+        sheet["my_label"] = ""      # 1 = Hope, 0 = Non_hope
+        sheet["note"] = ""          # gold error / guideline / ambiguous / sarcasm / unclear
+        sheet.to_csv(ROOT / f"metrics/audit_sheet_{lang}.csv", index=False)
+
+        # the key, kept separate
+        sample[["row_id", "label", "llm_label", "cell", "script"]].to_csv(
+            ROOT / f"metrics/audit_key_{lang}.csv", index=False)
+
+        print(f"{lang:<11} {len(usable):>7} {len(agree):>7} {len(disagree):>9}   "
+              f"{len(sa)} agree + {len(sd)} disagree = {len(sample)}")
+
+    print()
+    print("Blind sheets  -> metrics/audit_sheet_<lang>.csv   (fill in my_label: 1 = Hope, 0 = Non_hope)")
+    print("Keys          -> metrics/audit_key_<lang>.csv     (do not open until the sheet is filled)")

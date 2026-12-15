@@ -7,7 +7,7 @@ Contract being tested:
     - labels are STRICTLY binary {0, 1} (not-in-language rows deleted)
     - label_str only contains Hope_speech / Non_hope_speech and maps correctly
     - no empty text, no URL/mention artifacts, no duplicate (text, label) pairs
-    - casing/punctuation are PRESERVED (light cleaning for XLM-R)
+    - casing/punctuation are preserved (light cleaning for XLM-R)
 """
 
 import pandas as pd

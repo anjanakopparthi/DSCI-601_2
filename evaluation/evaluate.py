@@ -72,6 +72,20 @@ def predict_with_rules(model, texts, pos_patterns, neg_patterns):
 # ============================================================
 
 def compute_metrics(y_true, y_pred) -> dict:
+    """Compute the standard metric set for one set of predictions.
+
+    Macro F1 is the headline figure throughout the project because the gold
+    classes are heavily imbalanced in English and Malayalam.
+
+    Args:
+        y_true: Ground-truth binary labels.
+        y_pred: Predicted binary labels.
+
+    Returns:
+        A dict with accuracy, macro F1, weighted F1, the Hope-class F1,
+        precision and recall, and the confusion matrix as a nested list.
+        All floats are rounded to four decimal places.
+    """
     return {
         "accuracy": round(accuracy_score(y_true, y_pred), 4),
         "macro_f1": round(f1_score(y_true, y_pred, average="macro"), 4),
@@ -86,6 +100,13 @@ def compute_metrics(y_true, y_pred) -> dict:
 
 
 def print_block(y_true, y_pred, title: str):
+    """Print a classification report and confusion matrix for one model.
+
+    Args:
+        y_true: Ground-truth binary labels.
+        y_pred: Predicted binary labels.
+        title: Heading shown above the report.
+    """
     print(f"\n--- {title} ---")
     print(classification_report(y_true, y_pred, digits=3,
                                 target_names=["Non-hope (0)", "Hope (1)"]))
@@ -99,6 +120,22 @@ def print_block(y_true, y_pred, title: str):
 
 def evaluate_language(lang: str, split: str, processed_dir: Path,
                       models_dir: Path) -> dict:
+    """Evaluate the saved models for one language on one split.
+
+    Loads the processed split and the persisted pipeline, scores the plain
+    model and, where a rule bundle exists, the rule-adjusted variant, and
+    prints a report for each.
+
+    Args:
+        lang: Language key, one of ``english``, ``tamil``, ``malayalam``.
+        split: Either ``dev`` or ``test``.
+        processed_dir: Directory holding the processed split CSVs.
+        models_dir: Directory holding the persisted ``.pkl`` pipelines.
+
+    Returns:
+        A dict mapping model name to its metric dict from
+        :func:`compute_metrics`.
+    """
     print("\n" + "=" * 60)
     print(f"Evaluating {lang.upper()} on {split.upper()}")
     print("=" * 60)
@@ -139,13 +176,19 @@ def evaluate_language(lang: str, split: str, processed_dir: Path,
 # ============================================================
 
 def main():
+    """Command-line entry point for evaluating saved baseline models.
+
+    Accepts ``--lang`` (a language or ``all``) and ``--split`` (``dev`` or
+    ``test``), evaluates the matching models, and writes the collected
+    metrics to ``metrics/``.
+    """
+    # Repo root = one level above the folder this script lives in.
+    # Works from any working directory (terminal, VS Code debugger, etc.)
     parser = argparse.ArgumentParser(description="Evaluate hope speech models")
     parser.add_argument("--lang", choices=LANGUAGES + ["all"], default="all")
     parser.add_argument("--split", choices=["dev", "test"], default="test")
     args = parser.parse_args()
 
-    # Repo root = one level above the folder this script lives in.
-    # Works from any working directory (terminal, VS Code debugger, etc.)
     base_dir = Path(__file__).resolve().parent.parent
     config_path = base_dir / "config.json"
     with config_path.open("r", encoding="utf-8") as f:

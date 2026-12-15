@@ -6,18 +6,18 @@ from pathlib import Path
 #    (single-column files with "text;label;" format)
 # ============================================================
 
-# FIXED: Updated paths to use initial_data and processed directories
+# FIXED: Updated paths to use data and processed directories
 base_dir = Path.cwd()  # Current directory (DSCI-601_2)
-initial_data_dir = base_dir / "initial_data"
+data_dir = base_dir / "data"
 processed_dir = base_dir / "processed"
 
 # Create processed directory if it doesn't exist
 processed_dir.mkdir(exist_ok=True)
 
-# Read from initial_data
-train_path = initial_data_dir / "tamil_hope_first_train.csv"
-dev_path   = initial_data_dir / "tamil_hope_first_dev.csv"
-test_path  = initial_data_dir / "tamil_hope_first_test.csv"
+# Read from data
+train_path = data_dir / "tamil_hope_first_train.csv"
+dev_path   = data_dir / "tamil_hope_first_dev.csv"
+test_path  = data_dir / "tamil_hope_first_test.csv"
 
 # ============================================================
 # 2. Helper: split "text;label;" into text + label_str

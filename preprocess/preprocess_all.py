@@ -2,16 +2,16 @@
 Multilingual Hope Speech Detection - Data Preprocessing (v2, binary).
 
 Fixes over the previous version:
-    1. Rows labeled `not-English` / `not-Tamil` / `not-malayalam` are DELETED
+    1. Rows labeled `not-English` / `not-Tamil` / `not-malayalam` are deleted
        in every split. Output is strictly binary: 0 = Non_hope_speech,
        1 = Hope_speech, for all three languages.
-    2. Strict label encoding — the buggy substring-heuristic fallback is gone.
+    2. Strict label encoding; the substring-based fallback has been removed.
        Unknown labels are dropped (and counted), never guessed.
-    3. Negation-based relabeling of gold training labels is REMOVED.
+    3. Negation-based relabeling of gold training labels is removed.
        (Rule-based logic belongs at prediction time, not in the labels.)
     4. Lighter text cleaning that works for both TF-IDF and XLM-R:
        remove URLs and @mentions, strip the '#' from hashtags (keep the word),
-       normalize whitespace. Punctuation, emoji, and casing are PRESERVED
+       normalize whitespace. Punctuation, emoji, and casing are preserved
        (XLM-R is a cased model; TfidfVectorizer lowercases on its own).
     5. Explicit deduplication and empty-row removal, with per-split stats.
 
@@ -19,7 +19,7 @@ Usage:
     $ python preprocess_all.py
 
 Reads config.json from the current directory. Expects raw files in
-`initial_data/`, writes to `processed_data/` as
+`data/`, writes to `processed/` as
 `{language}_{split}_processed.csv` with columns: text, label_str, label.
 """
 
@@ -35,8 +35,8 @@ import pandas as pd
 # ============================================================
 
 DEFAULT_CONFIG = {
-    "initial_data_dir": "initial_data",
-    "processed_dir": "processed_data",
+    "data_dir": "data",
+    "processed_dir": "processed",
     "languages": {
         "english": {
             "train_file": "english_hope_train.csv",
@@ -212,12 +212,23 @@ def preprocess_file(
 # ============================================================
 
 def main():
+    """Preprocess every language listed in ``config.json``.
+
+    Reads the raw semicolon-delimited HopeEDI files from ``data/``, drops
+    not-in-language and empty rows, removes duplicates, maps the two
+    remaining classes to a binary ``label`` column, and writes one processed
+    CSV per language and split into ``processed/``. A per-split summary and a
+    final sample-count table are printed to stdout.
+
+    Paths are resolved relative to the repository root, so the script runs
+    correctly from any working directory.
+    """
     # Repo root = one level above the folder this script lives in.
     # Works from any working directory (terminal, VS Code debugger, etc.)
     base_dir = Path(__file__).resolve().parent.parent
     config = load_config(base_dir / "config.json")
 
-    initial_data_dir = base_dir / config["initial_data_dir"]
+    data_dir = base_dir / config["data_dir"]
     processed_dir = base_dir / config["processed_dir"]
     processed_dir.mkdir(exist_ok=True)
 
@@ -229,7 +240,7 @@ def main():
 
         counts = {}
         for split in ("train", "dev", "test"):
-            in_path = initial_data_dir / lang_cfg[f"{split}_file"]
+            in_path = data_dir / lang_cfg[f"{split}_file"]
             out_path = processed_dir / f"{lang_name}_{split}_processed.csv"
             df = preprocess_file(in_path, lang_name, lang_cfg, out_path, split)
             counts[split] = len(df)

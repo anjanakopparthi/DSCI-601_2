@@ -124,6 +124,17 @@ def load_api_key() -> str:
 
 
 class QuotaTracker:
+    """Track spending against the YouTube Data API daily unit budget.
+
+    The API bills in quota units rather than requests, and the free tier
+    allows 10,000 units a day. The tracker refuses a call that would take
+    the run over budget, so collection stops cleanly and can be resumed the
+    next day instead of failing mid-request.
+
+    Attributes:
+        budget: Total units this run may spend.
+        spent: Units charged so far.
+    """
     def __init__(self, budget: int):
         self.budget = budget
         self.spent = 0
@@ -228,16 +239,42 @@ WS_RE = re.compile(r"\s+")
 # ============================================================
 
 def load_state(state_path: Path) -> dict:
+    """Load resumable collection state, or start fresh.
+
+    Args:
+        state_path: Path to the JSON state file.
+
+    Returns:
+        A dict with ``seen_videos`` and ``n_comments``. When the file does
+        not exist, an empty state is returned so a first run behaves the
+        same as a resumed one.
+    """
     if state_path.exists():
         return json.loads(state_path.read_text(encoding="utf-8"))
     return {"seen_videos": [], "n_comments": 0}
 
 
 def save_state(state: dict, state_path: Path):
+    """Write collection state so the run can resume after a quota stop.
+
+    Args:
+        state: The state dict to persist.
+        state_path: Destination JSON file.
+    """
     state_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
 
 
 def append_comments(rows: list[dict], csv_path: Path):
+    """Append fetched comments to the per-language CSV.
+
+    The file is opened in append mode and the header written only when the
+    file is new, so collection spread across several quota days accumulates
+    into one corpus.
+
+    Args:
+        rows: Dicts with ``video_id``, ``text`` and ``like_count``.
+        csv_path: Destination CSV.
+    """
     new_file = not csv_path.exists()
     with csv_path.open("a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["video_id", "text", "like_count"])

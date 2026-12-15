@@ -6,10 +6,10 @@ Uses the SAME setup that was validated against gold labels
 English 0.782, Malayalam 0.855): labels every comment in
 {lang}_corpus_clean.csv as HOPE (1) / NON_HOPE (0).
 
-Fully RESUMABLE: labeled rows are appended to the output CSV incrementally
+Fully Resumable: labeled rows are appended to the output CSV incrementally
 and progress is tracked in a state file, so quota exhaustion, rate limits,
-or Ctrl+C lose nothing — rerun the same command to continue. On what looks
-like a daily-quota wall (repeated 429s), it saves and exits cleanly.
+or Ctrl+C lose nothing — rerun the same command to continue. When repeated HTTP 429 responses indicate that the daily
+quota is exhausted, it saves and exits cleanly.
 
 Outputs:
     data_collection/collected/{lang}_corpus_labeled.csv   (text, kind, label)
@@ -68,6 +68,14 @@ with exactly one entry per comment, no other text."""
 # ============================================================
 
 def load_api_key() -> str:
+    """Read ``GEMINI_API_KEY`` from the repository-root ``.env``.
+
+    Returns:
+        The API key.
+
+    Raises:
+        SystemExit: If ``.env`` is missing or holds no usable key.
+    """
     env_path = BASE_DIR / ".env"
     if not env_path.exists():
         sys.exit(f".env not found at {env_path}")
@@ -101,11 +109,34 @@ def build_system_prompt(lang: str) -> str:
 
 
 def build_prompt(texts: list[str]) -> str:
+    """Render a batch of comments as a numbered labeling prompt.
+
+    Args:
+        texts: The comments to label.
+
+    Returns:
+        The prompt body, one numbered comment per line.
+    """
     lines = [f"{i + 1}. {t}" for i, t in enumerate(texts)]
     return "Label these comments:\n\n" + "\n".join(lines)
 
 
 def parse_labels(reply: str, n_expected: int) -> list[str] | None:
+    """Extract the label list from a model reply.
+
+    The reply is expected to contain a JSON object, but models sometimes
+    wrap it in prose or code fences, so the JSON is located by pattern
+    rather than by parsing the whole reply. A batch that cannot be parsed,
+    or that returns the wrong number of labels, is rejected whole and
+    retried rather than partially trusted.
+
+    Args:
+        reply: Raw text returned by the model.
+        n_expected: Number of labels the batch should contain.
+
+    Returns:
+        The labels in order, or ``None`` if the reply could not be parsed.
+    """
     match = re.search(r"\{.*\}", reply, re.DOTALL)
     if not match:
         return None
@@ -125,6 +156,11 @@ def parse_labels(reply: str, n_expected: int) -> list[str] | None:
 
 
 class DailyQuotaExhausted(Exception):
+    """Raised when the Gemini free-tier daily quota is used up.
+
+    Labeling catches this to checkpoint progress and exit cleanly, so a run
+    spanning several days resumes where it stopped.
+    """
     pass
 
 

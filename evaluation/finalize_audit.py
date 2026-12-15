@@ -1,17 +1,23 @@
 """Fold the adjudication verdicts back into the noise-rate estimate.
 
-Usage:  python evaluation/finalize_audit.py english
+Usage::
 
-Reads   metrics/audit_disagreements_<lang>.csv   (verdict column filled in)
+        python evaluation/finalize_audit.py english
+
+Reads::
+
+        metrics/audit_disagreements_<lang>.csv   (verdict column filled in)
         metrics/audit_scored_<lang>.json         (pool and sample sizes)
 
-Writes  metrics/audit_verdicts_<lang>.csv        backup, so a stray re-run of
+Writes::
+
+        metrics/audit_verdicts_<lang>.csv        backup, so a stray re-run of
                                                  score_audit.py cannot destroy
                                                  the hand-entered verdicts
         metrics/audit_final_<lang>.json
 
 Produces three nested rates rather than one, because they answer three
-different objections:
+different objections::
 
   strict     gold_error only.  Cannot be explained away as a guideline
              difference, so this is the defensible headline.
@@ -28,6 +34,21 @@ ROOT     = Path(__file__).resolve().parents[1]
 VERDICTS = ["gold_error", "guideline", "ambiguous"]
 
 def wilson(k, n, z=1.96):
+    """Wilson score interval for a binomial proportion.
+
+    Preferred to the normal approximation because several audit cells have
+    small counts or proportions near zero, where the normal interval can
+    run below zero.
+
+    Args:
+        k: Number of successes.
+        n: Number of trials.
+        z: Standard normal quantile; 1.96 gives a 95% interval.
+
+    Returns:
+        The ``(lower, upper)`` bounds, clipped to [0, 1], or ``(nan, nan)``
+        when ``n`` is zero.
+    """
     if n == 0:
         return (float("nan"), float("nan"))
     c = (k + z * z / 2) / (n + z * z)
@@ -35,10 +56,28 @@ def wilson(k, n, z=1.96):
     return (max(0.0, c - h), min(1.0, c + h))
 
 def pct(x):
+    """Format a rate as a percentage for the audit tables.
+
+    Args:
+        x: A rate in [0, 1], or NaN when the cell has no data.
+
+    Returns:
+        The value as a right-aligned percentage, or ``"n/a"`` for NaN.
+    """
     return "   n/a" if x != x else f"{100 * x:5.1f}%"
 
 
 def main(lang):
+    """Fold the adjudication verdicts back into the noise-rate estimate.
+
+    Backs up the verdict file before touching it, then recomputes the
+    indefensible-label rate per cell and combines the cells at their pool
+    shares, so the reported rate reflects the sampling design rather than
+    the raw sheet proportions. Confidence bounds are combined the same way.
+
+    Args:
+        lang: Language key, one of ``english``, ``tamil``, ``malayalam``.
+    """
     src = ROOT / f"metrics/audit_disagreements_{lang}.csv"
     d = pd.read_csv(src, encoding="utf-8-sig")
 

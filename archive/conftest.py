@@ -82,6 +82,6 @@ def processed_dir():
     return BASE_PATH / config.get("processed_dir", "processed")
 
 @pytest.fixture
-def initial_data_dir():
+def data_dir():
     """Provide initial data directory path"""
-    return BASE_PATH / config.get("initial_data_dir", "initial_data")
+    return BASE_PATH / config.get("data_dir", "data")

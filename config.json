@@ -1,6 +1,6 @@
 {
   "base_dir": ".",
-  "initial_data_dir": "initial_data",
+  "data_dir": "data",
   "processed_dir": "processed",
   "models_dir": "models",
 

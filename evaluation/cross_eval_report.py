@@ -32,6 +32,14 @@ CELLS = ["gold_trained__gold_test", "gold_trained__silver_test",
 
 
 def load_json(name):
+    """Read a metric file from ``metrics/`` by name.
+
+    Args:
+        name: File name within the metrics directory.
+
+    Returns:
+        The parsed object, or ``None`` if the file does not exist.
+    """
     path = METRICS_DIR / name
     if not path.exists():
         return None
@@ -60,10 +68,31 @@ def collect() -> dict:
 
 
 def fmt(m, key="macro_f1"):
+    """Format one cell of the cross-evaluation matrix.
+
+    Args:
+        m: A metric dict, or ``None`` when that cell was not run.
+        key: Metric to read from the dict.
+
+    Returns:
+        The metric to three decimal places, or a dash placeholder.
+    """
     return f"{m[key]:.3f}" if m and key in m else "  -  "
 
 
 def matrix_lines(cells: dict) -> list[str]:
+    """Render the 2x2 gold/silver matrix as aligned text lines.
+
+    Rows are the training standard and columns the evaluation standard, so
+    on-diagonal cells measure fit to a label standard and off-diagonal cells
+    measure transfer between the two.
+
+    Args:
+        cells: Metric dicts keyed ``{train}_trained__{eval}_test``.
+
+    Returns:
+        A list of three strings: the header row and the two data rows.
+    """
     return [
         f"{'':>16}{'gold test':>12}{'silver test':>13}",
         f"{'gold-trained':>16}"
@@ -76,6 +105,11 @@ def matrix_lines(cells: dict) -> list[str]:
 
 
 def main():
+    """Build the cross-evaluation report for every language.
+
+    Prints each language's 2x2 matrix to stdout and writes the combined
+    Markdown report, including the transfer penalties, to ``metrics/``.
+    """
     data = collect()
     md = ["# Cross-evaluation report (macro F1)", "",
           "Rows = training labels, columns = evaluation labels. "

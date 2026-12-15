@@ -1,17 +1,24 @@
 """Score a filled-in blind audit sheet against the key.
 
-Usage:  python evaluation/score_audit.py english
+Usage::
+
+        python evaluation/score_audit.py english
         python evaluation/score_audit.py tamil
         python evaluation/score_audit.py malayalam
 
-Reads   metrics/audit_sheet_<lang>.csv   (your labels)
+Reads::
+
+        metrics/audit_sheet_<lang>.csv   (your labels)
         metrics/audit_key_<lang>.csv     (gold + llm + which cell)
         the original llm_validation file (for the cell sizes in the full pool)
 
-Writes  metrics/audit_scored_<lang>.json
+Writes::
+
+        metrics/audit_scored_<lang>.json
         metrics/audit_disagreements_<lang>.csv   <- second pass goes here
 
-Reports
+Reports::
+
   kappa(you, gold)  how far your reading is from the dataset's
   kappa(you, llm)   how far your reading is from the LLM's.  This is the number
                     that licenses using the LLM on languages you cannot read.
@@ -63,10 +70,31 @@ def weighted_kappa(a, b, w):
 
 
 def pct(x):
+    """Format a rate as a percentage for the audit tables.
+
+    Args:
+        x: A rate in [0, 1], or NaN when the cell has no data.
+
+    Returns:
+        The value as a right-aligned percentage, or ``"n/a"`` for NaN.
+    """
     return "   n/a" if x != x else f"{100 * x:5.1f}%"
 
 
 def main(lang):
+    """Score one filled-in audit sheet against its key.
+
+    Validates the sheet before trusting any number out of it: a sheet with
+    blank verdicts exits with an error rather than silently scoring a
+    partial audit. Reports the overturn rate against the dataset's gold
+    labels and Cohen's kappa between each pair of annotators.
+
+    Args:
+        lang: Language key, one of ``english``, ``tamil``, ``malayalam``.
+
+    Raises:
+        SystemExit: If any row still has an empty ``my_label``.
+    """
     sheet = pd.read_csv(ROOT / f"metrics/audit_sheet_{lang}.csv", encoding="utf-8-sig")
     key   = pd.read_csv(ROOT / f"metrics/audit_key_{lang}.csv")
 

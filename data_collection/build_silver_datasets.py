@@ -40,6 +40,20 @@ def norm(text: str) -> str:
 
 
 def build_language(lang: str) -> dict:
+    """Build contamination-controlled silver splits for one language.
+
+    Drops rows the labeler could not label and exact duplicates, then
+    removes any comment whose text also appears in the gold dev or test
+    splits. That last step is what makes the gold/silver cross-evaluation
+    meaningful: without it a silver-trained model could be scored on text it
+    had already seen in training.
+
+    Args:
+        lang: Language key, one of ``english``, ``tamil``, ``malayalam``.
+
+    Returns:
+        A stats dict with the train, dev and test sizes and the Hope rate.
+    """
     labeled_path = COLLECTED / f"{lang}_corpus_labeled.csv"
     df = pd.read_csv(labeled_path)
     n0 = len(df)
@@ -81,6 +95,11 @@ def build_language(lang: str) -> dict:
 
 
 def main():
+    """Build silver splits for every language and print a summary table.
+
+    Writes stratified 80/10/10 splits to the silver output directory and
+    reports the resulting sizes and Hope rates per language.
+    """
     print("Building silver datasets (contamination-controlled, "
           "stratified 80/10/10)\n")
     all_stats = {lang: build_language(lang) for lang in LANGUAGES}

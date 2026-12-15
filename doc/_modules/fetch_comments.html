@@ -1,0 +1,487 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>fetch_comments &mdash; Multilingual Hope Speech Detection 2.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=60dbed4a"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Multilingual Hope Speech Detection
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"></div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Multilingual Hope Speech Detection</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">fetch_comments</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for fetch_comments</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">YouTube comment collector for domain-adaptive pretraining data.</span>
+
+<span class="sd">Collects Tamil / romanized-Tamil YouTube comments on the same topic domains as</span>
+<span class="sd">the HopeEDI dataset (equality, women in STEM, COVID-19 encouragement) using the</span>
+<span class="sd">official YouTube Data API v3. The output corpus is UNLABELED — it is used for</span>
+<span class="sd">domain-adaptive pretraining (MLM) and/or self-training, not directly as</span>
+<span class="sd">supervised data.</span>
+
+<span class="sd">Privacy &amp; compliance:</span>
+<span class="sd">    - Official Data API only (no HTML scraping).</span>
+<span class="sd">    - Comments are ANONYMIZED at collection time: author names/ids are never</span>
+<span class="sd">      written to disk. Only the comment text, like count, and a video id (for</span>
+<span class="sd">      dedup/provenance) are kept.</span>
+<span class="sd">    - The output CSV is written to data_collection/collected/ which is</span>
+<span class="sd">      gitignored — raw comments must not be committed.</span>
+
+<span class="sd">Quota:</span>
+<span class="sd">    - Default daily quota is 10,000 units. search.list costs 100 units/call;</span>
+<span class="sd">      commentThreads.list costs 1 unit/call (up to 100 comments each).</span>
+<span class="sd">    - The script tracks units spent and stops at QUOTA_BUDGET.</span>
+<span class="sd">    - State (seen video ids) is persisted, so rerunning tomorrow resumes</span>
+<span class="sd">      instead of re-fetching.</span>
+
+<span class="sd">Setup:</span>
+<span class="sd">    $ pip install requests</span>
+<span class="sd">    .env in the repo root:  YOUTUBE_API_KEY=AIza...</span>
+
+<span class="sd">Usage (from anywhere):</span>
+<span class="sd">    $ python data_collection/fetch_comments.py</span>
+<span class="sd">    $ python data_collection/fetch_comments.py --max-videos 30 --budget 5000</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+
+<span class="n">BASE_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span>
+<span class="n">OUT_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">&quot;collected&quot;</span>
+<span class="c1"># STATE_PATH / CSV_PATH are set per --lang in main()</span>
+
+<span class="n">API_BASE</span> <span class="o">=</span> <span class="s2">&quot;https://www.googleapis.com/youtube/v3&quot;</span>
+<span class="n">COST_SEARCH</span> <span class="o">=</span> <span class="mi">100</span>
+<span class="n">COST_COMMENTS</span> <span class="o">=</span> <span class="mi">1</span>
+
+<span class="c1"># Search queries mirroring the HopeEDI topic domains, in Tamil + romanized</span>
+<span class="c1"># Tamil + English-with-Tamil-audience phrasing. Edit freely.</span>
+<span class="n">LANG_CONFIG</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;tamil&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;relevance_language&quot;</span><span class="p">:</span> <span class="s2">&quot;ta&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;queries&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">&quot;நம்பிக்கை பேச்சு&quot;</span><span class="p">,</span> <span class="s2">&quot;வாழ்க்கை அறிவுரை&quot;</span><span class="p">,</span> <span class="s2">&quot;தன்னம்பிக்கை பேச்சு&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;மாணவர்கள் ஊக்கம் பேச்சு&quot;</span><span class="p">,</span> <span class="s2">&quot;வெற்றி பெற வழிகள் தமிழ்&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;பெண்கள் முன்னேற்றம் பேச்சு&quot;</span><span class="p">,</span> <span class="s2">&quot;கொரோனா நேர்மறை தமிழ்&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;thannambikkai speech tamil&quot;</span><span class="p">,</span> <span class="s2">&quot;tamil village vlog&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;tamil cinema review latest&quot;</span><span class="p">,</span> <span class="s2">&quot;tamil motivation never give up&quot;</span><span class="p">,</span>
+        <span class="p">],</span>
+    <span class="p">},</span>
+    <span class="s2">&quot;english&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="c1"># mirrors HopeEDI English domains: EDI topics, women in STEM,</span>
+        <span class="c1"># BLM/equality discussions, COVID-era encouragement</span>
+        <span class="s2">&quot;relevance_language&quot;</span><span class="p">:</span> <span class="s2">&quot;en&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;queries&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">&quot;never give up motivational speech&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;overcoming depression recovery story&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;mental health recovery journey&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;women in engineering interview&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;women in STEM panel discussion&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;first generation college student story&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;black lives matter discussion panel&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;racial equality speech&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;LGBTQ coming out support&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;disability success story interview&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;covid survivor story hope&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;cancer survivor motivational story&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;immigrant success story interview&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;students exam motivation speech&quot;</span><span class="p">,</span>
+        <span class="p">],</span>
+    <span class="p">},</span>
+    <span class="s2">&quot;malayalam&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;relevance_language&quot;</span><span class="p">:</span> <span class="s2">&quot;ml&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;queries&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">&quot;പ്രചോദന പ്രസംഗം&quot;</span><span class="p">,</span>              <span class="c1"># motivational speech</span>
+            <span class="s2">&quot;ജീവിതം പ്രതീക്ഷ മലയാളം&quot;</span><span class="p">,</span>        <span class="c1"># life hope</span>
+            <span class="s2">&quot;മോട്ടിവേഷൻ മലയാളം&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;വിജയ കഥ മലയാളം&quot;</span><span class="p">,</span>                <span class="c1"># success story</span>
+            <span class="s2">&quot;സ്ത്രീ ശാക്തീകരണം മലയാളം&quot;</span><span class="p">,</span>       <span class="c1"># women empowerment</span>
+            <span class="s2">&quot;കൊറോണ അതിജീവനം മലയാളം&quot;</span><span class="p">,</span>        <span class="c1"># covid survival</span>
+            <span class="s2">&quot;പരീക്ഷ മോട്ടിവേഷൻ മലയാളം&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;പ്രതീക്ഷ നൽകുന്ന വാക്കുകൾ&quot;</span><span class="p">,</span>      <span class="c1"># words that give hope</span>
+            <span class="s2">&quot;malayalam motivation speech&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;life motivation malayalam&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;kerala village vlog malayalam&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;malayalam movie review latest&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;psc exam motivation malayalam&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;malayalam inspirational story&quot;</span><span class="p">,</span>
+        <span class="p">],</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+
+
+<span class="c1"># ============================================================</span>
+<span class="c1"># 1. Environment / API plumbing</span>
+<span class="c1"># ============================================================</span>
+
+<div class="viewcode-block" id="load_api_key">
+<a class="viewcode-back" href="../index.html#fetch_comments.load_api_key">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_api_key</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Read YOUTUBE_API_KEY from the repo-root .env (no external deps).&quot;&quot;&quot;</span>
+    <span class="n">env_path</span> <span class="o">=</span> <span class="n">BASE_DIR</span> <span class="o">/</span> <span class="s2">&quot;.env&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">env_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;.env not found at </span><span class="si">{</span><span class="n">env_path</span><span class="si">}</span><span class="s2"> — create it with YOUTUBE_API_KEY=...&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">env_path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
+        <span class="n">line</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;YOUTUBE_API_KEY=&quot;</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;#&quot;</span><span class="p">):</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;=&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s1">&#39;&quot;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">&quot;&#39;&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">key</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">key</span>
+    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="s2">&quot;YOUTUBE_API_KEY not set in .env&quot;</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="QuotaTracker">
+<a class="viewcode-back" href="../index.html#fetch_comments.QuotaTracker">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">QuotaTracker</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Track spending against the YouTube Data API daily unit budget.</span>
+
+<span class="sd">    The API bills in quota units rather than requests, and the free tier</span>
+<span class="sd">    allows 10,000 units a day. The tracker refuses a call that would take</span>
+<span class="sd">    the run over budget, so collection stops cleanly and can be resumed the</span>
+<span class="sd">    next day instead of failing mid-request.</span>
+
+<span class="sd">    Attributes:</span>
+<span class="sd">        budget: Total units this run may spend.</span>
+<span class="sd">        spent: Units charged so far.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">budget</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">budget</span> <span class="o">=</span> <span class="n">budget</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">spent</span> <span class="o">=</span> <span class="mi">0</span>
+
+<div class="viewcode-block" id="QuotaTracker.charge">
+<a class="viewcode-back" href="../index.html#fetch_comments.QuotaTracker.charge">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">charge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">units</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return True if the call fits in the budget (and charge it).&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">spent</span> <span class="o">+</span> <span class="n">units</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">budget</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">spent</span> <span class="o">+=</span> <span class="n">units</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="yt_get">
+<a class="viewcode-back" href="../index.html#fetch_comments.yt_get">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">yt_get</span><span class="p">(</span><span class="n">endpoint</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;One GET to the Data API with basic error handling.&quot;&quot;&quot;</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">api_key</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">r</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">API_BASE</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">endpoint</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">requests</span><span class="o">.</span><span class="n">RequestException</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  network error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2"> — skipping&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">403</span><span class="p">:</span>
+        <span class="n">reason</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">reason</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">&quot;error&quot;</span><span class="p">][</span><span class="s2">&quot;errors&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;reason&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">if</span> <span class="n">reason</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;quotaExceeded&quot;</span><span class="p">,</span> <span class="s2">&quot;dailyLimitExceeded&quot;</span><span class="p">):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  API quota exceeded — stopping for today (state is saved).&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;_quota_exceeded&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">reason</span> <span class="o">==</span> <span class="s2">&quot;commentsDisabled&quot;</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  403 (</span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">) — skipping&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">status_code</span> <span class="o">!=</span> <span class="mi">200</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  HTTP </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2"> — skipping&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()</span></div>
+
+
+
+<span class="c1"># ============================================================</span>
+<span class="c1"># 2. Collection</span>
+<span class="c1"># ============================================================</span>
+
+<div class="viewcode-block" id="search_videos">
+<a class="viewcode-back" href="../index.html#fetch_comments.search_videos">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_videos</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">relevance_language</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+                  <span class="n">max_results</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">25</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Video ids for a search query (1 call = 100 units).&quot;&quot;&quot;</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">yt_get</span><span class="p">(</span><span class="s2">&quot;search&quot;</span><span class="p">,</span> <span class="p">{</span>
+        <span class="s2">&quot;part&quot;</span><span class="p">:</span> <span class="s2">&quot;id&quot;</span><span class="p">,</span> <span class="s2">&quot;q&quot;</span><span class="p">:</span> <span class="n">query</span><span class="p">,</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;video&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;maxResults&quot;</span><span class="p">:</span> <span class="nb">min</span><span class="p">(</span><span class="n">max_results</span><span class="p">,</span> <span class="mi">50</span><span class="p">),</span>
+        <span class="s2">&quot;relevanceLanguage&quot;</span><span class="p">:</span> <span class="n">relevance_language</span><span class="p">,</span> <span class="s2">&quot;regionCode&quot;</span><span class="p">:</span> <span class="s2">&quot;IN&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;safeSearch&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">,</span>
+    <span class="p">},</span> <span class="n">api_key</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span> <span class="ow">or</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;_quota_exceeded&quot;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">item</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">][</span><span class="s2">&quot;videoId&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;items&quot;</span><span class="p">,</span> <span class="p">[])</span>
+            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;id&quot;</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;videoId&quot;</span><span class="p">)]</span></div>
+
+
+
+<div class="viewcode-block" id="fetch_video_comments">
+<a class="viewcode-back" href="../index.html#fetch_comments.fetch_video_comments">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fetch_video_comments</span><span class="p">(</span><span class="n">video_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">quota</span><span class="p">:</span> <span class="n">QuotaTracker</span><span class="p">,</span>
+                         <span class="n">max_pages</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Up to max_pages * 100 top-level comments for one video.</span>
+<span class="sd">    ANONYMIZATION happens here: only text + like count are extracted;</span>
+<span class="sd">    author fields are never read.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">comments</span><span class="p">,</span> <span class="n">page_token</span> <span class="o">=</span> <span class="p">[],</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_pages</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">quota</span><span class="o">.</span><span class="n">charge</span><span class="p">(</span><span class="n">COST_COMMENTS</span><span class="p">):</span>
+            <span class="k">break</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;part&quot;</span><span class="p">:</span> <span class="s2">&quot;snippet&quot;</span><span class="p">,</span> <span class="s2">&quot;videoId&quot;</span><span class="p">:</span> <span class="n">video_id</span><span class="p">,</span>
+                  <span class="s2">&quot;maxResults&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span> <span class="s2">&quot;textFormat&quot;</span><span class="p">:</span> <span class="s2">&quot;plainText&quot;</span><span class="p">,</span>
+                  <span class="s2">&quot;order&quot;</span><span class="p">:</span> <span class="s2">&quot;relevance&quot;</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">page_token</span><span class="p">:</span>
+            <span class="n">params</span><span class="p">[</span><span class="s2">&quot;pageToken&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">page_token</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">yt_get</span><span class="p">(</span><span class="s2">&quot;commentThreads&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">api_key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;_quota_exceeded&quot;</span><span class="p">):</span>
+            <span class="n">quota</span><span class="o">.</span><span class="n">spent</span> <span class="o">=</span> <span class="n">quota</span><span class="o">.</span><span class="n">budget</span>
+            <span class="k">break</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;items&quot;</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="n">sn</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s2">&quot;snippet&quot;</span><span class="p">][</span><span class="s2">&quot;topLevelComment&quot;</span><span class="p">][</span><span class="s2">&quot;snippet&quot;</span><span class="p">]</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="n">WS_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">sn</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;textDisplay&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">text</span><span class="p">:</span>
+                <span class="n">comments</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
+                    <span class="s2">&quot;video_id&quot;</span><span class="p">:</span> <span class="n">video_id</span><span class="p">,</span>
+                    <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="n">text</span><span class="p">,</span>
+                    <span class="s2">&quot;like_count&quot;</span><span class="p">:</span> <span class="n">sn</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;likeCount&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>
+                <span class="p">})</span>
+        <span class="n">page_token</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;nextPageToken&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">page_token</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">comments</span></div>
+
+
+
+<span class="n">WS_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\s+&quot;</span><span class="p">)</span>
+
+
+<span class="c1"># ============================================================</span>
+<span class="c1"># 3. State + output</span>
+<span class="c1"># ============================================================</span>
+
+<div class="viewcode-block" id="load_state">
+<a class="viewcode-back" href="../index.html#fetch_comments.load_state">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_state</span><span class="p">(</span><span class="n">state_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Load resumable collection state, or start fresh.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        state_path: Path to the JSON state file.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A dict with ``seen_videos`` and ``n_comments``. When the file does</span>
+<span class="sd">        not exist, an empty state is returned so a first run behaves the</span>
+<span class="sd">        same as a resumed one.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">state_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">state_path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">))</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;seen_videos&quot;</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">&quot;n_comments&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="save_state">
+<a class="viewcode-back" href="../index.html#fetch_comments.save_state">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">save_state</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">state_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Write collection state so the run can resume after a quota stop.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        state: The state dict to persist.</span>
+<span class="sd">        state_path: Destination JSON file.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">state_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="append_comments">
+<a class="viewcode-back" href="../index.html#fetch_comments.append_comments">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">append_comments</span><span class="p">(</span><span class="n">rows</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">],</span> <span class="n">csv_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Append fetched comments to the per-language CSV.</span>
+
+<span class="sd">    The file is opened in append mode and the header written only when the</span>
+<span class="sd">    file is new, so collection spread across several quota days accumulates</span>
+<span class="sd">    into one corpus.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        rows: Dicts with ``video_id``, ``text`` and ``like_count``.</span>
+<span class="sd">        csv_path: Destination CSV.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">new_file</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">csv_path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">csv_path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;a&quot;</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">w</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">DictWriter</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">fieldnames</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;video_id&quot;</span><span class="p">,</span> <span class="s2">&quot;text&quot;</span><span class="p">,</span> <span class="s2">&quot;like_count&quot;</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">new_file</span><span class="p">:</span>
+            <span class="n">w</span><span class="o">.</span><span class="n">writeheader</span><span class="p">()</span>
+        <span class="n">w</span><span class="o">.</span><span class="n">writerows</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span></div>
+
+
+
+<span class="c1"># ============================================================</span>
+<span class="c1"># 4. Main</span>
+<span class="c1"># ============================================================</span>
+
+<div class="viewcode-block" id="main">
+<a class="viewcode-back" href="../index.html#fetch_comments.main">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">&quot;Collect YouTube comments&quot;</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--lang&quot;</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">&quot;tamil&quot;</span><span class="p">,</span>
+                        <span class="n">choices</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">LANG_CONFIG</span><span class="o">.</span><span class="n">keys</span><span class="p">()))</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--max-videos&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+                        <span class="n">help</span><span class="o">=</span><span class="s2">&quot;videos per search query (default 20)&quot;</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--pages-per-video&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+                        <span class="n">help</span><span class="o">=</span><span class="s2">&quot;comment pages per video, 100 each (default 3)&quot;</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--budget&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">9000</span><span class="p">,</span>
+                        <span class="n">help</span><span class="o">=</span><span class="s2">&quot;API unit budget for this run (default 9000)&quot;</span><span class="p">)</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+
+    <span class="n">api_key</span> <span class="o">=</span> <span class="n">load_api_key</span><span class="p">()</span>
+    <span class="n">OUT_DIR</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">cfg</span> <span class="o">=</span> <span class="n">LANG_CONFIG</span><span class="p">[</span><span class="n">args</span><span class="o">.</span><span class="n">lang</span><span class="p">]</span>
+    <span class="n">state_path</span> <span class="o">=</span> <span class="n">OUT_DIR</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;state_</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">lang</span><span class="si">}</span><span class="s2">.json&quot;</span>
+    <span class="n">csv_path</span> <span class="o">=</span> <span class="n">OUT_DIR</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">lang</span><span class="si">}</span><span class="s2">_comments_raw.csv&quot;</span>
+    <span class="c1"># migration: original tamil run used unsuffixed filenames</span>
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">lang</span> <span class="o">==</span> <span class="s2">&quot;tamil&quot;</span><span class="p">:</span>
+        <span class="n">legacy_state</span><span class="p">,</span> <span class="n">legacy_csv</span> <span class="o">=</span> <span class="n">OUT_DIR</span> <span class="o">/</span> <span class="s2">&quot;state.json&quot;</span><span class="p">,</span> <span class="n">OUT_DIR</span> <span class="o">/</span> <span class="s2">&quot;tamil_comments_raw.csv&quot;</span>
+        <span class="k">if</span> <span class="n">legacy_state</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">state_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">state_path</span> <span class="o">=</span> <span class="n">legacy_state</span>
+        <span class="n">csv_path</span> <span class="o">=</span> <span class="n">legacy_csv</span>
+    <span class="n">state</span> <span class="o">=</span> <span class="n">load_state</span><span class="p">(</span><span class="n">state_path</span><span class="p">)</span>
+    <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">&quot;seen_videos&quot;</span><span class="p">])</span>
+    <span class="n">quota</span> <span class="o">=</span> <span class="n">QuotaTracker</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">budget</span><span class="p">)</span>
+    <span class="n">total_new</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">lang</span><span class="si">}</span><span class="s2">] resuming with </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">seen</span><span class="p">)</span><span class="si">}</span><span class="s2"> videos already collected, &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">&#39;n_comments&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> comments so far&quot;</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">query</span> <span class="ow">in</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">&quot;queries&quot;</span><span class="p">]:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">quota</span><span class="o">.</span><span class="n">charge</span><span class="p">(</span><span class="n">COST_SEARCH</span><span class="p">):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Budget exhausted before search — stopping.&quot;</span><span class="p">)</span>
+            <span class="k">break</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Search: </span><span class="si">{</span><span class="n">query</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">video_ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">search_videos</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">api_key</span><span class="p">,</span>
+                                              <span class="n">cfg</span><span class="p">[</span><span class="s2">&quot;relevance_language&quot;</span><span class="p">],</span>
+                                              <span class="n">args</span><span class="o">.</span><span class="n">max_videos</span><span class="p">)</span>
+                     <span class="k">if</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">]</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">video_ids</span><span class="p">)</span><span class="si">}</span><span class="s2"> new videos&quot;</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">vid</span> <span class="ow">in</span> <span class="n">video_ids</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">quota</span><span class="o">.</span><span class="n">spent</span> <span class="o">&gt;=</span> <span class="n">quota</span><span class="o">.</span><span class="n">budget</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="n">rows</span> <span class="o">=</span> <span class="n">fetch_video_comments</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">api_key</span><span class="p">,</span> <span class="n">quota</span><span class="p">,</span>
+                                        <span class="n">max_pages</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">pages_per_video</span><span class="p">)</span>
+            <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">vid</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">rows</span><span class="p">:</span>
+                <span class="n">append_comments</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">csv_path</span><span class="p">)</span>
+                <span class="n">total_new</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">vid</span><span class="si">}</span><span class="s2">: +</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span><span class="si">}</span><span class="s2"> comments &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;(total new: </span><span class="si">{</span><span class="n">total_new</span><span class="si">}</span><span class="s2">, units: </span><span class="si">{</span><span class="n">quota</span><span class="o">.</span><span class="n">spent</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+            <span class="c1"># persist incrementally so interruptions lose nothing</span>
+            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;seen_videos&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">seen</span><span class="p">)</span>
+            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;n_comments&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;n_comments&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+            <span class="n">save_state</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">state_path</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">quota</span><span class="o">.</span><span class="n">spent</span> <span class="o">&gt;=</span> <span class="n">quota</span><span class="o">.</span><span class="n">budget</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Budget exhausted — rerun tomorrow to continue (resumes).&quot;</span><span class="p">)</span>
+            <span class="k">break</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Done. New comments this run: </span><span class="si">{</span><span class="n">total_new</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;API units spent: </span><span class="si">{</span><span class="n">quota</span><span class="o">.</span><span class="n">spent</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">budget</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Corpus file: </span><span class="si">{</span><span class="n">csv_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Reminder: collected/ is raw user text — keep it out of git.&quot;</span><span class="p">)</span></div>
+
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Anjana Kopparthi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

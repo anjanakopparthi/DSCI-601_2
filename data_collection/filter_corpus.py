@@ -9,7 +9,7 @@ language:
 
 Per-language keep rules:
     english   : Latin-script text that looks like English (stopword evidence);
-                other languages and script-mixed junk dropped. kind="english"
+                text not matching the target language is excluded. kind="english"
     tamil     : native Tamil script / mixed / romanized Tamil (lexicon +
                 Tamil suffix morphology). kinds: native|mixed|romanized
     malayalam : native Malayalam script / mixed / romanized Malayalam
@@ -140,6 +140,17 @@ MALAYALAM_SUFFIX_RE = re.compile(
 
 
 def clean_text(text: str) -> str:
+    """Strip YouTube-specific noise from a raw comment.
+
+    Removes URLs, @mentions and video timestamps, unwraps hashtags to their
+    word, and collapses runs of whitespace.
+
+    Args:
+        text: The raw comment.
+
+    Returns:
+        The cleaned comment, stripped of leading and trailing whitespace.
+    """
     text = str(text)
     text = URL_RE.sub(" ", text)
     text = HASH_RE.sub(r"\1", text)
@@ -161,6 +172,24 @@ def _romanized(tokens, lexicon, weak, suffix_re):
 
 
 def classify_dravidian(text, script_re, lexicon, weak, suffix_re):
+    """Decide whether a comment belongs to a Dravidian target language.
+
+    Native script is detected by character ratio. Because much of the corpus
+    is romanised, a comment written in Latin letters is additionally tested
+    against a language-specific lexicon and a suffix pattern, which is what
+    lets code-mixed comments be kept rather than silently dropped.
+
+    Args:
+        text: The cleaned comment.
+        script_re: Pattern matching the language's native characters.
+        lexicon: Strong romanised marker words for the language.
+        weak: Weaker markers, which must co-occur to count.
+        suffix_re: Pattern matching characteristic romanised suffixes.
+
+    Returns:
+        ``"native"``, ``"mixed"`` or ``"romanized"`` when the comment is in
+        the language, otherwise ``None``.
+    """
     letters = LETTER_RE.findall(text)
     if not letters:
         return None
@@ -176,6 +205,19 @@ def classify_dravidian(text, script_re, lexicon, weak, suffix_re):
 
 
 def classify_english(text):
+    """Decide whether a comment is English.
+
+    Requires the text to be overwhelmingly Latin-script, then rejects it if
+    it carries romanised Tamil or Malayalam markers. The second step matters
+    because romanised Dravidian comments are also pure Latin script and
+    would otherwise be collected as English.
+
+    Args:
+        text: The cleaned comment.
+
+    Returns:
+        ``"english"`` when the comment is English, otherwise ``None``.
+    """
     letters = LETTER_RE.findall(text)
     if not letters:
         return None
@@ -199,6 +241,18 @@ def classify_english(text):
 
 
 def classify_malayalam(text):
+    """Decide whether a comment is Malayalam.
+
+    Applies the shared Dravidian test first, then falls back to a list of
+    markers that are distinctively Malayalam rather than shared with Tamil.
+
+    Args:
+        text: The cleaned comment.
+
+    Returns:
+        ``"native"``, ``"mixed"`` or ``"romanized"`` when the comment is
+        Malayalam, otherwise ``None``.
+    """
     kind = classify_dravidian(text, MALAYALAM_CHAR_RE,
                               MALAYALAM_ROMANIZED_LEXICON, MALAYALAM_WEAK,
                               MALAYALAM_SUFFIX_RE)

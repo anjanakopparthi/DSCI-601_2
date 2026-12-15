@@ -27,6 +27,15 @@ METRIC_KEYS = ["accuracy", "macro_f1", "weighted_f1",
 
 
 def load_json(path: Path):
+    """Read a metric JSON file, returning ``None`` when it is absent.
+
+    Args:
+        path: Path to the metric file.
+
+    Returns:
+        The parsed object, or ``None`` if the file does not exist. Missing
+        files are expected, since not every model is trained for every run.
+    """
     if not path.exists():
         return None
     with path.open("r", encoding="utf-8") as f:
@@ -55,10 +64,24 @@ def collect() -> dict:
 
 
 def fmt(v) -> str:
+    """Format a metric for the comparison table.
+
+    Args:
+        v: A numeric metric, or any non-numeric placeholder.
+
+    Returns:
+        The value to three decimal places, or ``"-"`` when it is not numeric.
+    """
     return f"{v:.3f}" if isinstance(v, (int, float)) else "-"
 
 
 def main():
+    """Print the cross-model comparison table.
+
+    Collects every metric file in ``metrics/``, groups the rows by language,
+    and prints one table per language comparing the baseline against the
+    transformer runs. Exits with an error if no metric files are found.
+    """
     rows = collect()
     if not rows:
         raise SystemExit(f"No metric files found in {METRICS_DIR}")
