@@ -18,6 +18,7 @@ and code-mixed text. DSCI-601/602 capstone project.
 - [Project Structure](#project-structure)
 - [Installation](#installation)
 - [Dataset](#dataset)
+- [Reproducing the results](#reproducing-the-results)
 - [Quick Start — Gold Track](#quick-start--gold-track)
 - [Silver Track — Data Collection & LLM Labeling](#silver-track--data-collection--llm-labeling)
 - [Transformer Fine-tuning (Colab)](#transformer-fine-tuning-colab)
@@ -25,6 +26,7 @@ and code-mixed text. DSCI-601/602 capstone project.
 - [Documentation](#documentation)
 - [Ethics & Data Notes](#ethics--data-notes)
 - [License](#license)
+- [Authors](#authors)
 - [Citation](#citation)
 
 ---
