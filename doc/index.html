@@ -392,11 +392,18 @@ power of the comparisons.</p></li>
 <span class="n">python</span> <span class="n">evaluation</span><span class="o">/</span><span class="n">rebuild_summary</span><span class="o">.</span><span class="n">py</span>                        <span class="c1"># sweep summary</span>
 </pre></div>
 </div>
-<p>Transformer fine-tuning runs on Google Colab (T4) via <code class="docutils literal notranslate"><span class="pre">notebooks/</span></code>:
-<code class="docutils literal notranslate"><span class="pre">xlmr_finetune.ipynb</span></code>, <code class="docutils literal notranslate"><span class="pre">muril_finetune.ipynb</span></code>, <code class="docutils literal notranslate"><span class="pre">muril_dapt_tamil.ipynb</span></code>,
-<code class="docutils literal notranslate"><span class="pre">xlmr_silver_crosseval.ipynb</span></code>. The final demo and the Tamil demo-model
-training run from <code class="docutils literal notranslate"><span class="pre">FinalDemo_HopeSpeech.ipynb</span></code> and
-<code class="docutils literal notranslate"><span class="pre">Train_DemoModels.ipynb</span></code>.</p>
+<p>Transformer fine-tuning runs on Google Colab (T4) via <code class="docutils literal notranslate"><span class="pre">notebooks/</span></code>:</p>
+<p><code class="docutils literal notranslate"><span class="pre">xlmr_finetune.ipynb</span></code> and <code class="docutils literal notranslate"><span class="pre">muril_finetune.ipynb</span></code> (gold fine-tuning),
+<code class="docutils literal notranslate"><span class="pre">dapt_tamil_xlmr.ipynb</span></code> (Tamil domain-adaptive pretraining with a
+matched-recipe control), <code class="docutils literal notranslate"><span class="pre">xlmr_gold_crosseval.ipynb</span></code>,
+<code class="docutils literal notranslate"><span class="pre">muril_gold_crosseval.ipynb</span></code> and <code class="docutils literal notranslate"><span class="pre">muril_silver_crosseval.ipynb</span></code>
+(cross-standard evaluation), <code class="docutils literal notranslate"><span class="pre">hyperparam_sweep.ipynb</span></code> (D1 learning-rate
+sweep and multi-seed runs), <code class="docutils literal notranslate"><span class="pre">finetune_earlystop.ipynb</span></code> (dev-based early
+stopping at budget 12, patience 3), <code class="docutils literal notranslate"><span class="pre">epoch_extension.ipynb</span></code> (16-epoch
+replication testing for undertraining), and <code class="docutils literal notranslate"><span class="pre">baselines.ipynb</span></code> (epoch-0 and
+frozen-encoder control arms).</p>
+<p>The final demonstration and the Tamil demo-model training run from
+<code class="docutils literal notranslate"><span class="pre">FinalDemo_HopeSpeech.ipynb</span></code> and <code class="docutils literal notranslate"><span class="pre">Train_DemoModels.ipynb</span></code>.</p>
 </section>
 <section id="module-reference">
 <h2>Module reference<a class="headerlink" href="#module-reference" title="Link to this heading"></a></h2>

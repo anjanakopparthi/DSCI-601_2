@@ -153,8 +153,8 @@ DSCI-601_2/
 │   ├── llm_label_validate.py      # LLM-vs-gold agreement validation
 │   ├── llm_label_corpus.py        # resumable batch labeling
 │   └── build_silver_datasets.py   # contamination-controlled splits
-├── notebooks/             # Colab: xlmr_finetune, muril_finetune,
-│                          #        muril_dapt_tamil, xlmr_silver_crosseval
+├── notebooks/             # Colab: 10 experiment notebooks + 2 demo notebooks
+│                          #        (see the Colab notebooks table below)
 ├── tests/                 # pytest suite (86 pass, 6 skipped)
 ├── metrics/               # all metrics JSONs, report tables, human audit
 ├── doc/                   # GENERATED API docs — open doc/index.html
@@ -317,8 +317,16 @@ The notebooks in `notebooks/` run on a free Colab T4 GPU. They read
 |---|---|---|
 | `xlmr_finetune.ipynb` | XLM-R on gold data | 15–45 min |
 | `muril_finetune.ipynb` | MuRIL on gold data (Tamil/Malayalam) | 25–40 min |
-| `muril_dapt_tamil.ipynb` | MLM domain-adaptive pretraining + fine-tune | 60 min |
-| `xlmr_silver_crosseval.ipynb` | XLM-R on silver + built-in 2×2 cross-eval | 20–50 min |
+| `dapt_tamil_xlmr.ipynb` | Tamil domain-adaptive pretraining, with a matched-recipe control arm | 60 min |
+| `xlmr_gold_crosseval.ipynb` | XLM-R trained on gold, scored on both standards | 20–50 min |
+| `muril_gold_crosseval.ipynb` | MuRIL trained on gold, scored on both standards | 20–50 min |
+| `muril_silver_crosseval.ipynb` | MuRIL trained on silver, scored on both standards | 20–50 min |
+| `hyperparam_sweep.ipynb` | D1 learning-rate sweep and multi-seed runs | 2–4 h |
+| `finetune_earlystop.ipynb` | Fine-tuning with dev-based early stopping (budget 12, patience 3) | 30–60 min |
+| `epoch_extension.ipynb` | 16-epoch replication, testing for undertraining | 1–2 h |
+| `baselines.ipynb` | Control arms: epoch-0 and frozen-encoder | 10–20 min |
+| `Train_DemoModels.ipynb` | Trains the Tamil gold/silver demo checkpoints | 40–70 min |
+| `FinalDemo_HopeSpeech.ipynb` | Final demonstration notebook | 5 min |
 
 All use class-weighted loss, fp16, early stopping, and best-epoch selection
 by dev macro F1.

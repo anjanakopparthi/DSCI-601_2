@@ -163,10 +163,19 @@ Diagnostic investigation (local)::
     python evaluation/rebuild_summary.py                        # sweep summary
 
 Transformer fine-tuning runs on Google Colab (T4) via ``notebooks/``:
-``xlmr_finetune.ipynb``, ``muril_finetune.ipynb``, ``muril_dapt_tamil.ipynb``,
-``xlmr_silver_crosseval.ipynb``. The final demo and the Tamil demo-model
-training run from ``FinalDemo_HopeSpeech.ipynb`` and
-``Train_DemoModels.ipynb``.
+
+``xlmr_finetune.ipynb`` and ``muril_finetune.ipynb`` (gold fine-tuning),
+``dapt_tamil_xlmr.ipynb`` (Tamil domain-adaptive pretraining with a
+matched-recipe control), ``xlmr_gold_crosseval.ipynb``,
+``muril_gold_crosseval.ipynb`` and ``muril_silver_crosseval.ipynb``
+(cross-standard evaluation), ``hyperparam_sweep.ipynb`` (D1 learning-rate
+sweep and multi-seed runs), ``finetune_earlystop.ipynb`` (dev-based early
+stopping at budget 12, patience 3), ``epoch_extension.ipynb`` (16-epoch
+replication testing for undertraining), and ``baselines.ipynb`` (epoch-0 and
+frozen-encoder control arms).
+
+The final demonstration and the Tamil demo-model training run from
+``FinalDemo_HopeSpeech.ipynb`` and ``Train_DemoModels.ipynb``.
 
 Module reference
 ----------------
