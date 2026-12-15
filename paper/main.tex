@@ -8,7 +8,8 @@
 \usepackage{amsmath}
 \usepackage{url}
 \usepackage{microtype}
-\usepackage{xcolor}
+\usepackage[dvipsnames]{xcolor}
+\definecolor{RevGreen}{RGB}{0,120,60}
 \usepackage[hidelinks]{hyperref}
 \usepackage{caption}
 \captionsetup{font=small,labelfont=bf}
@@ -18,8 +19,8 @@
 \setlength{\belowcaptionskip}{2pt}
 
 % --- revision markup required for the final report ---
-\newcommand{\modified}[1]{\textcolor{blue}{{\it [modified: #1]}}}
-\newcommand{\newtext}[1]{\textcolor{green}{{\it [newtext: #1]}}}
+\newcommand{\modified}[1]{\textcolor{blue}{#1}}
+\newcommand{\newtext}[1]{\textcolor{RevGreen}{#1}}
 \newcommand{\new}[1]{\newtext{#1}}   % alias: the brief writes \new{...}
 
 \title{\vspace{-1.2em}\textbf{Is the Model the Problem, or the Data?\\
@@ -39,34 +40,29 @@ Hope speech detection identifies supportive content that affirms equality,
 diversity and inclusion (EDI), and HopeEDI is the standard multilingual
 benchmark for the task. Reported performance on its Tamil subset lags
 English and Malayalam by a wide margin, which the literature has treated as
-a modelling problem to be solved with stronger encoders. I test that
-assumption directly. Using a two-stage fine-tuning protocol with multi-seed
-replication, I show that Tamil performance is confined to
-$0.616$--$0.649$ macro F1 across seven substantially different approaches,
-including bag-of-words features with a linear head, a frozen encoder, two
-pretrained transformers, a doubled training budget, and domain-adaptive
-pretraining that cut perplexity by $98.3\%$ without moving the score. Having eliminated the modelling
+a modelling problem. I test that assumption. Across seven substantially
+different approaches---from bag-of-words with a linear head to
+domain-adaptive pretraining that cut perplexity by $98.3\%$---Tamil
+performance stays within $0.616$--$0.649$ macro F1, a range narrower than
+the variation between random seeds. Having eliminated the modelling
 explanations, I audit the data. \modified{A blind adjudication of $205$
-comments finds that a human annotator and two LLMs from different vendors,
-each working without sight of any existing label, all fall furthest from
-HopeEDI on Tamil ($\kappa = 0.062$, $0.090$ and $0.184$) while agreeing
-substantially on English and Malayalam---and the two vendors agree with
-\emph{each other} equally well on all three languages ($\kappa \approx
-0.84$), so the gap is in the labels rather than in the readers.} A lexical profile of all $54{,}504$ comments shows
-that $0.4\%$ of the Tamil subset mentions any EDI topic while $44.4\%$
-carries a Hope label---an inverse relationship that holds across all three
-languages. \modified{A cross-evaluation against a separately collected,
-LLM-labelled corpus then shows Tamil is the only language where a
-gold-trained model agrees more with the second label standard than with its
-own, by $+0.082 \pm 0.016$ for MuRIL and $+0.101 \pm 0.002$ for XLM-R
-against $-0.198 \pm 0.004$ for Malayalam.} I conclude that the Tamil ceiling is a property of the benchmark
-rather than of the models, and that reported macro F1 on this subset partly
-measures fidelity to annotation error.
+comments finds a human reader and two LLMs from different vendors all
+furthest from HopeEDI on Tamil ($\kappa = 0.062$, $0.090$, $0.184$) while
+agreeing with \emph{each other} equally well in every language ($\kappa
+\approx 0.84$).} A lexical profile of all $54{,}504$ comments shows that
+$0.4\%$ of the Tamil subset mentions any EDI topic against a $44.4\%$ Hope
+rate. \modified{A cross-evaluation against a separately collected corpus
+then shows Tamil is the only language whose gold-trained model agrees more
+with a label standard it has never seen than with its own.} I conclude that
+the Tamil ceiling is a property of the benchmark rather than of the models,
+and that reported macro F1 on this subset partly measures fidelity to
+annotation convention.
 \end{abstract}
 
-\section{Introduction}
+\noindent\footnotesize\textcolor{blue}{Blue} marks text revised since the
+rough draft; \textcolor{RevGreen}{green} marks text that is new.\normalsize
 
-\subsection{Motivation and importance}
+\section{Introduction}
 
 Content moderation research has concentrated overwhelmingly on detecting
 harmful speech. Hope speech detection inverts the framing: rather than
@@ -85,11 +81,9 @@ comments are frequently written in Latin script rather than their native
 scripts, which breaks the subword vocabularies that multilingual encoders
 rely on.
 
-\subsection{The challenge}
-
 Published results on HopeEDI show a persistent and large gap between
 languages. In my own replication, Malayalam reaches $0.810$ macro F1 and
-English $0.764$, while Tamil does not exceed $0.649$ under any
+English \modified{$0.773$}, while Tamil does not exceed $0.649$ under any
 configuration I tried. The standard interpretation is that Tamil is simply
 harder---more romanisation, more code-mixing, weaker pretraining
 coverage---which implies a research programme of better encoders, more
@@ -102,8 +96,6 @@ explanations predict identical leaderboards and are distinguished only by
 examining the data itself---which is laborious, requires reading languages
 the researcher may not speak, and produces a negative result about a
 community resource rather than a positive one about a method.
-
-\subsection{My approach and how it differs}
 
 Prior work on HopeEDI compares models against the benchmark. I instead ask
 whether the benchmark is the limiting factor, and I structure the project
@@ -124,8 +116,20 @@ dataset's own labels---so agreement between it and the others is not an
 artefact of any one labelling process. That agreement is the basis of my
 claim.
 
-\subsection{Results}
+This gives four research questions, which organise the results:
 
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item[\textbf{RQ1}] Is the Tamil performance ceiling a property of the
+  models, or does it persist across unrelated modelling approaches?
+\item[\textbf{RQ2}] Are HopeEDI's Tamil labels internally consistent enough
+  to be recovered by an independent reader?
+\item[\textbf{RQ3}] Does the Tamil subset contain the EDI content the task
+  presupposes?
+\item[\textbf{RQ4}] Does the cross-language gap survive a different label
+  standard?
+\end{itemize}
+
+\paragraph{Summary of findings.}
 Seven approaches that share almost no implementation land between $0.616$
 and $0.649$ on Tamil, while untrained classification heads sit at
 $0.316$--$0.350$. Domain-adaptive pretraining reduced perplexity on
@@ -261,9 +265,9 @@ encoder, capacity is not the constraint.
 
 \paragraph{Why a per-model grid exists at all.}
 An earlier configuration fixed every hyperparameter across both encoders so
-the comparison would be controlled. This was raised in review as a flaw
-rather than a control: holding the learning rate fixed does not compare two
-models fairly, it compares each against a setting that may suit neither.
+that the comparison would be controlled. That design is a confound rather
+than a control: holding the learning rate fixed does not compare two models
+fairly, it compares each against a setting that may suit neither.
 The per-model grid of Section~\ref{sec:impl} replaced it, equalising budget
 instead of settings.
 
@@ -276,28 +280,24 @@ peaking by epoch 3 can stop early; three of twenty did, and the remaining
 seventeen terminated at the cap, which is indistinguishable from being cut
 short.}
 
-\new{Review raised precisely this point: a model should train until its
-development curve stops improving, with patience fixed in advance, rather
-than to a predetermined epoch count. The mechanism was in place
-throughout---every sweep run restored the checkpoint with the best
-development macro F1---but the budget and patience together rendered it
-nearly inert, which is the defect stated above rather than a different one.
-The setting is therefore corrected to $E = 12$ with $p = 3$, so that any run
-peaking by epoch 9 can stop of its own accord, and every run now reports the
-epochs it used, which distinguishes a genuine plateau from a truncation.}
+\new{The mechanism itself was present throughout---every sweep run restored
+the checkpoint with the best development macro F1---but the budget rendered
+it nearly inert. Runs reported here therefore use $E = 12$ with $p = 3$, so
+that any run peaking by epoch 9 can stop of its own accord, and each run
+records the number of epochs it used, which distinguishes a genuine plateau
+from a truncation.}
 
-\new{The standing objection to longer training is cost, since all training here
-ran on free-tier GPU. That objection can be answered from the data rather
-than by assertion. Section~\ref{sec:overfit} reports the 16-epoch
-replication: development macro F1 peaked at epoch 13 for XLM-R and epoch 11
-for MuRIL, and test macro F1 moved by $+0.0004$---two to three times the
-compute for a difference two orders of magnitude inside the $0.0342$ seed
-spread. On this task the epoch budget is a lever on the bill, not on the
-result. Where dev-based stopping does pay for itself is failure: a run that
-collapses to a constant prediction holds development macro F1 flat at
-$0.3628$, so patience 3 terminates it after four epochs instead of letting
-it consume the budget, and both collapses reported in
-Section~\ref{sec:crosseval} would have been caught that way.}
+\new{Longer budgets cost compute, and all training for this project ran on
+free-tier GPU. The cost is small relative to what it buys.
+Section~\ref{sec:overfit} reports a 16-epoch replication in which
+development macro F1 peaked at epoch 13 for XLM-R and epoch 11 for MuRIL,
+while test macro F1 moved by $+0.0004$---two orders of magnitude inside the
+$0.0342$ seed spread. On this task the epoch budget governs the bill rather
+than the result. Dev-based stopping matters more for failed runs than for
+successful ones: a run that collapses to a constant prediction holds
+development macro F1 flat at $0.3628$, so patience 3 terminates it after
+four epochs rather than letting it consume the budget. Both collapses
+reported in Section~\ref{sec:crosseval} would have been caught this way.}
 
 \subsection{Design decisions in the diagnostic phase}
 
@@ -399,7 +399,7 @@ per-run log.
 \paragraph{Layer 5: artifacts.}
 Every module writes a JSON artifact alongside its console output, so each
 number reported here resolves to a file rather than to a terminal session.
-The repository currently holds nine merged pull requests and $76$ commits
+The repository currently holds \modified{ten merged pull requests and $89$ commits}
 on the main branch.
 
 \section{Results}
@@ -407,7 +407,9 @@ on the main branch.
 
 I designed, ran and annotated every experiment reported here.
 
-\subsection{D1: the elimination chain}
+\subsection{RQ1: Is the ceiling a property of the models?}
+
+\subsubsection{D1: the elimination chain}
 \label{sec:d1}
 
 \begin{table}[t]
@@ -431,7 +433,7 @@ that rate was replicated at three seeds.}}
 \label{tab:d1}
 \end{table}
 
-The original paper's own baselines reach best macro F1 of $0.46$ (English),
+\modified{HopeEDI's own published baselines} reach best macro F1 of $0.46$ (English),
 $0.55$ (Tamil) and $0.56$ (Malayalam) \cite{chakravarthi2020}. Every result
 below sits above them: the Tamil ``ceiling'' is a ceiling above prior
 reported performance, not underperformance against it.
@@ -485,7 +487,7 @@ Doubling the epoch budget to 16 changed test macro F1 by $+0.0004$ for
 XLM-R and $-0.0094$ for MuRIL. Both runs stopped early of their own accord,
 at 13 and 11 epochs respectively.
 
-\subsection{Overfitting and learning rate}
+\subsubsection{Overfitting and learning rate}
 \label{sec:overfit}
 
 \begin{figure}[t]
@@ -497,8 +499,9 @@ reported checkpoint is epoch 8, where development macro F1 peaks.}
 \label{fig:curves}
 \end{figure}
 
-Figure~\ref{fig:curves} addresses two questions raised in review. Training
-loss falls monotonically from $0.6937$ to $0.3359$. Development loss
+Figure~\ref{fig:curves} examines whether the reported scores are affected by
+overfitting, and how checkpoint selection interacts with an extended training
+budget. Training loss falls monotonically from $0.6937$ to $0.3359$. Development loss
 reaches its minimum of $0.6368$ at epoch 5 and then rises to $0.9103$: the
 model is becoming more confident about comments it gets wrong. Overfitting
 is unambiguously present from epoch 5.
@@ -531,7 +534,7 @@ continuous and less variable than a thresholded F1, would have chosen epoch
 5. I report F1-selected checkpoints throughout, note that the rule is
 arbitrary at this resolution, and list the comparison as future work.
 
-\subsection{D2: domain-adaptive pretraining}
+\subsubsection{D2: domain-adaptive pretraining}
 \label{sec:dapt}
 
 Continued masked-language-model pretraining of MuRIL on $4{,}894$ romanised
@@ -557,7 +560,9 @@ by adapting toward the wrong domain. This is the strongest link in the
 elimination chain: representation quality improved sixty-fold and the task
 score did not move.
 
-\subsection{D3: label audit}
+\subsection{RQ2: Are the Tamil labels internally consistent?}
+
+\subsubsection{D3: label audit}
 \label{sec:audit}
 
 \new{The audit measures; it does not revise. No label in HopeEDI was altered, and no model in this paper was trained on a corrected version of it. What the rates below estimate is the proportion of the dataset a second, blind reading would overturn---a property of the labels, reported as a measurement rather than applied as a fix.}
@@ -584,9 +589,10 @@ Judged indefensible & $6.3\%$ & $3.8\%$ & $29.2\%$ \\
 \end{tabular}
 \caption{\modified{Blind audit, cell-reweighted. $\kappa$ is Cohen's kappa~\cite{cohen1960}:
 agreement after removing agreement expected by chance, where $1$ is perfect
-and $0$ is chance. \new{Rates are cell-reweighted to the pool while the
-intervals are Wilson intervals on the unweighted counts, so an interval is
-not centred on the rate above it.} English was re-audited on the repaired $400$-row pool;
+and $0$ is chance. \new{Rate and interval are both cell-reweighted, the interval by
+combining each cell's Wilson bounds at its pool share; no agree-cell row was
+judged indefensible in any language, so that cell's bound runs from zero and
+the combined interval is not centred on the rate.} English was re-audited on the repaired $400$-row pool;
 the ChatGPT, cross-vendor and self-agreement rows are new.}}
 \label{tab:audit}
 \end{table}
@@ -623,19 +629,7 @@ the video's creator. On re-audit English split $5$ / $17$ / $13$ into
 indefensible, guideline and ambiguous, with none of its agree-cell overturns
 indefensible.}
 
-\paragraph{Limitations.}
-\modified{The English pool was initially $120$ usable rows because $280$ LLM
-outputs failed to parse; re-running the labelling pass recovered all $400$,
-and the figures above are from the repaired pool. Parse failures were not
-random---longer and messier comments fail more often---and both $\kappa$
-values fell once they were included, from $0.485$ to $0.380$ for the human
-reading and $0.516$ to $0.400$ for Gemini. The human read Tamil and
-Malayalam through machine translation while both LLMs read the original
-script, so the human row is not comparable across languages. There is still
-a single human annotator; Section~\ref{sec:reliability} bounds what that
-costs.}
-
-\subsection{How reliable is the audit itself?}
+\subsubsection{How reliable is the audit itself?}
 \label{sec:reliability}
 
 \begin{figure*}[t]
@@ -683,7 +677,7 @@ unstable across months, which is why Section~\ref{sec:audit} compares
 languages on the overturn rate. The two passes also used different
 translation models, so $\kappa = 0.559$ is a floor.}
 
-\subsection{What the original annotation reports}
+\subsubsection{What HopeEDI's own annotators reported}
 \label{sec:iaa}
 
 HopeEDI reports its own inter-annotator agreement, measured with
@@ -693,7 +687,7 @@ Malayalam \cite{chakravarthi2020}. Tamil's annotators agreed with each
 other \emph{more} than English's did.
 
 This appears to contradict my audit and in fact explains it. High agreement
-among the original annotators combined with chance agreement against later
+among HopeEDI's annotators combined with chance agreement against later
 independent readers means the labelling is consistent but particular to
 those annotators---systematic rather than random. That is the condition
 under which the ceiling estimate of Section~\ref{sec:ceiling} fails, because
@@ -701,7 +695,9 @@ systematic noise shared between splits is learnable. It also bounds the
 claim: not that annotators were careless, but that the boundary they applied
 consistently is not one independent readers recover from the text.
 
-\subsection{Corpus domain profile}
+\subsection{RQ3: Does the Tamil subset contain EDI content?}
+
+\subsubsection{Corpus domain profile}
 \label{sec:domain}
 
 \modified{The result I did not anticipate is a lexical one. Scanning all}
@@ -733,16 +729,6 @@ of labels that no independent reader defends. A classifier cannot learn an
 EDI boundary that is not present in the text, which accounts for why every
 modelling intervention failed.
 
-\paragraph{Limitations.}
-The lexicons were constructed after reading the audit sheets, so this
-measurement confirms an impression rather than discovering one. They
-consist of English loanwords, which all three subsets code-mix heavily; the
-concern that this under-counts native script is answered by Malayalam,
-which has more native script than Tamil ($5{,}068$ against $2{,}844$
-native-majority comments) and \modified{scores twelve times higher}. The bias
-runs opposite to the effect.
-
-
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.94\columnwidth]{figs/transfer_penalty.png}
@@ -754,25 +740,9 @@ and carries no interval.}}
 \label{fig:cross}
 \end{figure}
 
-\subsection{Label-noise ceiling: a negative result}
-\label{sec:ceiling}
+\subsection{RQ4: Does the gap survive a different label standard?}
 
-I attempted to convert the audit's noise rates into a bound on attainable
-performance: given class-conditional probabilities that a label is wrong, a
-classifier emitting the true label still disagrees with the key on those
-rows, so its score is capped. I estimated this by perturbing each test split
-by the measured rates over $4{,}000$ draws.
-
-The method failed. In four of six language--band combinations the models
-scored \emph{above} the computed ceiling, which is impossible if it were a
-bound. The reason matters: the estimate assumes label noise is independent
-of the text given the class, and it is not. Training and test labels came
-from the same annotators with the same habits, so the noise is systematic
-and learnable; a model trained on it reproduces it and is rewarded at test
-time. The implication is that measured macro F1 here partly quantifies
-fidelity to annotation convention rather than detection of hope speech.
-
-\subsection{D4--D5: silver standard and cross-evaluation}
+\subsubsection{D4--D5: silver standard and cross-evaluation}
 \label{sec:crosseval}
 
 
@@ -824,7 +794,7 @@ $0.8467 \pm 0.0060$ on Tamil, each a mean over three seeds.}
 
 \new{Set against the gold-trained results these say something the transfer
 penalty states only indirectly. Under HopeEDI's labels the three languages
-span $0.194$ ($0.810$, $0.764$, $0.616$); under the second standard they
+span $0.194$ ($0.810$, \modified{$0.773$}, $0.616$); under the second standard they
 span $0.021$, which is the size of a single language's seed noise
 (Figure~\ref{fig:gapstd}). Tamil
 trails Malayalam by $0.194$ under one convention and by $0.012$ under the
@@ -855,13 +825,7 @@ same guideline, called $11\%$ of HopeEDI's Tamil Hope and $65\%$ of the
 Tamil I collected Hope---a six-fold gap between two corpora of Tamil
 YouTube comments, corroborating the domain finding.
 
-\paragraph{Limitations.}
-\modified{The models behind Figure~\ref{fig:cross} were retrained to the
-silver recipe, so their gold-test scores ($0.633$, $0.622$ on Tamil) differ
-slightly from Table~\ref{tab:d1}. English's transfer penalty rests on a
-single seed, and MuRIL's silver cells on one seed per language.}
-
-\subsection{\texorpdfstring{\color{green}}{}D6: task-adaptive pretraining under the second standard}
+\subsubsection{D6: task-adaptive pretraining under the second standard}
 \label{sec:tapt}
 
 \new{D2 showed that domain-adaptive pretraining does not lift Tamil under
@@ -899,7 +863,7 @@ curves: at seed $42$ the adapted model leads at epoch one by $0.018$, both
 arms peak at epoch three, and the gap at the peak is $0.008$. A faster
 start, not a higher ceiling.}
 
-\subsection{\texorpdfstring{\color{green}}{}Statistical significance}
+\subsection{Statistical significance}
 \label{sec:stats}
 
 \new{Three seeds per cell is a small sample, so tests are reported with
@@ -929,6 +893,57 @@ comparison returned $p = 0.185$ on a gap of $0.0213$, and the third seed
 moved it to $p = 0.025$ on a gap of $0.0231$. The effect barely changed; the
 power to detect it did.}
 
+\subsection{A negative result: bounding performance from label noise}
+\label{sec:ceiling}
+
+I attempted to convert the audit's noise rates into a bound on attainable
+performance: given class-conditional probabilities that a label is wrong, a
+classifier emitting the true label still disagrees with the key on those
+rows, so its score is capped. I estimated this by perturbing each test split
+by the measured rates over $4{,}000$ draws.
+
+The method failed. In four of six language--band combinations the models
+scored \emph{above} the computed ceiling, which is impossible if it were a
+bound. The reason matters: the estimate assumes label noise is independent
+of the text given the class, and it is not. Training and test labels came
+from the same annotators with the same habits, so the noise is systematic
+and learnable; a model trained on it reproduces it and is rewarded at test
+time. The implication is that measured macro F1 here partly quantifies
+fidelity to annotation convention rather than detection of hope speech.
+
+\section{Limitations}
+
+The results above carry four caveats, collected here rather than left scattered through Section~\ref{sec:results}.
+
+\paragraph{A single human annotator and a repaired English pool.}
+\modified{The English pool was initially $120$ usable rows because $280$ LLM
+outputs failed to parse; re-running the labelling pass recovered all $400$,
+and the figures above are from the repaired pool. Parse failures were not
+random---longer and messier comments fail more often---and both $\kappa$
+values fell once they were included, from $0.485$ to $0.380$ for the human
+reading and $0.516$ to $0.400$ for Gemini. The human read Tamil and
+Malayalam through machine translation while both LLMs read the original
+script, so the human row is not comparable across languages. There is still
+a single human annotator; Section~\ref{sec:reliability} bounds what that
+costs.}
+
+\paragraph{Lexicon construction and coverage.}
+The lexicons were constructed after reading the audit sheets, so this
+measurement confirms an impression rather than discovering one. They
+consist of English loanwords, which all three subsets code-mix heavily; the
+concern that this under-counts native script is answered by Malayalam,
+which has more native script than Tamil ($5{,}068$ against $2{,}844$
+native-majority comments) and \modified{scores twelve times higher}. The bias
+runs opposite to the effect.
+
+\paragraph{Retrained models and single-seed cells.}
+\modified{The models behind Figure~\ref{fig:cross} were retrained to the
+silver recipe, so their gold-test scores ($0.633$, $0.622$ on Tamil) differ
+slightly from Table~\ref{tab:d1}. English's transfer penalty rests on a
+single seed, and MuRIL's silver cells on one seed per language.}
+
+\paragraph{Sample size.} Every cell is a mean over at most three seeds, and the significance tests in Section~\ref{sec:stats} are correspondingly underpowered; the confidence intervals are reported for that reason.
+
 \section{Future Work}
 \label{sec:future}
 
@@ -949,7 +964,8 @@ untested, and answering it needs a corpus still to be collected.}
 \section{Conclusion}
 \label{sec:conclusion}
 
-\modified{All six deliverables are complete.} The
+\modified{This study asked whether the persistent Tamil gap on HopeEDI
+originates in the models or in the benchmark's labels.} The
 Tamil ceiling on HopeEDI is not a property of the models: seven approaches
 sharing almost no implementation converge within $0.04$ macro F1, a frozen
 encoder matches full fine-tuning, and a sixty-fold improvement in perplexity
