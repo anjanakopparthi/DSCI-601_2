@@ -15,6 +15,7 @@ and code-mixed text. DSCI-601/602 capstone project.
 
 - [Project Overview](#project-overview)
 - [Results](#results)
+- [Limitations](#limitations)
 - [Project Structure](#project-structure)
 - [Installation](#installation)
 - [Dataset](#dataset)
@@ -124,13 +125,42 @@ Key findings:
 6. **Under the second standard the cross-language spread nearly vanishes**,
    from 0.194 (0.810 / 0.773 / 0.616) to 0.021 — the size of one language's
    seed noise.
-7. Taken together, annotation practice and corpus composition account for a
+7. **Task-adaptive pretraining does not help either.** Under the second
+   label standard, TAPT moved Tamil macro F1 by +0.0050 ± 0.0078 across
+   three paired seeds against a matched control — t(2) = 1.11, p = 0.38.
+   The effect changes sign between seeds, so this is a null result with a
+   bound, not a small gain hidden by noise.
+8. **The label-noise ceiling estimate failed, and the failure is
+   informative.** Converting the audited noise rates into a performance cap
+   put trained models *above* the computed ceiling in four of six
+   language–band combinations, which is impossible for a true bound. The
+   estimate assumes noise is independent of the text given the class; it is
+   not. Training and test labels share annotators and habits, so the noise
+   is systematic and learnable, and a model rewarded for reproducing it is
+   partly being scored on fidelity to annotation convention.
+9. Taken together, annotation practice and corpus composition account for a
    substantial part of the Tamil performance gap. MuRIL's advantage holds on
    Tamil but **not** on Malayalam, where XLM-R scores higher.
 
 Full tables: [`metrics/model_comparison.md`](metrics/model_comparison.md),
 [`metrics/cross_evaluation_report.md`](metrics/cross_evaluation_report.md),
-audit record: [`metrics/human_audit.json`](metrics/human_audit.json).
+audit records: [`metrics/audit_final_tamil.json`](metrics/audit_final_tamil.json), [`metrics/audit_final_english.json`](metrics/audit_final_english.json), [`metrics/audit_final_malayalam.json`](metrics/audit_final_malayalam.json).
+
+---
+
+## Limitations
+
+- The annotation audit relies on a single human annotator, who read Tamil and
+  Malayalam through machine translation while both LLM annotators read the
+  original script. The human row is therefore not comparable across languages.
+- The silver labels are an alternative annotation standard, not independently
+  established ground truth.
+- The gold and silver corpora differ in topic distribution, class balance and
+  comment source, so cross-standard comparisons are not like-for-like.
+- Lexical profiling may under-represent EDI expressions written in native
+  script, since the lexicons were built from romanised and English forms.
+- Most transformer results rest on three seeds, which limits the statistical
+  power of the comparisons; confidence intervals are reported for that reason.
 
 ---
 
@@ -148,7 +178,14 @@ DSCI-601_2/
 │   ├── evaluate.py                # unified model evaluation
 │   ├── predict.py                 # live 0/1 prediction demo
 │   ├── compare_models.py          # gold-benchmark model table
-│   └── cross_eval_report.py       # final gold-vs-silver matrices
+│   ├── cross_eval_report.py       # final gold-vs-silver matrices
+│   │   # --- diagnostic investigation ---
+│   ├── build_audit_sheets.py      # blind, label-stratified audit sheets
+│   ├── score_audit.py             # score a filled sheet; kappa vs gold/LLM
+│   ├── finalize_audit.py          # fold adjudication verdicts into the rate
+│   ├── check_domain.py            # EDI vs tech/news corpus profiling
+│   ├── ceiling.py                 # label-noise ceiling estimate
+│   └── rebuild_summary.py         # rebuild the sweep summary table
 ├── data_collection/
 │   ├── fetch_comments.py          # YouTube Data API collector (--lang)
 │   ├── filter_corpus.py           # language filtering + cleaning
