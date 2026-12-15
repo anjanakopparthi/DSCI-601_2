@@ -22,7 +22,7 @@ plt.rcParams.update({"figure.facecolor": SURFACE, "axes.facecolor": SURFACE,
 LANGS = ["Malayalam", "English", "Tamil"]
 
 # gold-trained, gold test — XLM-R, from the D1 table (fixed, published)
-GOLD = {"Malayalam": (0.8101, 0.0085), "English": (0.7637, 0.0),
+GOLD = {"Malayalam": (0.8101, 0.0085), "English": (0.7727, 0.0019),
         "Tamil": (0.6164, 0.0184)}
 
 # silver-trained, silver test — read from the store, new recipe
@@ -56,7 +56,8 @@ for i, lang in enumerate(LANGS):
     if gs: ax.errorbar(i - w/2 - 0.01, gm, yerr=gs, fmt="none", ecolor=INK2,
                        elinewidth=1.3, capsize=3, zorder=4)
     ax.text(i - w/2 - 0.01, gm + (gs or 0) + 0.012, f"{gm:.3f}", ha="center",
-            fontsize=7.6, color=INK, fontweight="bold")
+            fontsize=7.6, color=INK, fontweight="bold", zorder=6,
+            bbox=dict(facecolor=SURFACE, edgecolor="none", pad=1.2))
 
     s = SILVER[lang]
     if s is None: continue
@@ -66,7 +67,8 @@ for i, lang in enumerate(LANGS):
     if ss: ax.errorbar(i + w/2 + 0.01, sm, yerr=ss, fmt="none", ecolor=INK2,
                        elinewidth=1.3, capsize=3, zorder=4)
     ax.text(i + w/2 + 0.01, sm + ss + 0.012, f"{sm:.3f}", ha="center",
-            fontsize=7.6, color=INK, fontweight="bold")
+            fontsize=7.6, color=INK, fontweight="bold", zorder=6,
+            bbox=dict(facecolor=SURFACE, edgecolor="none", pad=1.2))
 
 # the gap Tamil carries under HopeEDI's labels
 gap = GOLD["Malayalam"][0] - GOLD["Tamil"][0]
@@ -74,9 +76,10 @@ ax.hlines(GOLD["Malayalam"][0], -0.5, 1.62, color=INK2, lw=0.9,
           linestyle=(0, (4, 3)), zorder=2)
 ax.annotate("", xy=(1.62, GOLD["Tamil"][0]), xytext=(1.62, GOLD["Malayalam"][0]),
             arrowprops=dict(arrowstyle="<->", color=INK2, lw=1.1))
-ax.text(1.57, (GOLD["Tamil"][0] + GOLD["Malayalam"][0]) / 2,
+ax.text(1.55, (GOLD["Tamil"][0] + GOLD["Malayalam"][0]) / 2,
         f"{gap:.2f}", ha="right", va="center", fontsize=7.6,
-        color=INK2, fontweight="bold")
+        color=INK2, fontweight="bold", zorder=6,
+        bbox=dict(facecolor=SURFACE, edgecolor="none", pad=1.2))
 
 ax.set_xticks(x); ax.set_xticklabels(LANGS)
 ax.set_ylim(0, 1.17)
