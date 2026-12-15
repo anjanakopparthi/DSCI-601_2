@@ -7,7 +7,7 @@
 
 Binary hope speech classification (`0 = Non_hope_speech`, `1 = Hope_speech`) on
 the HopeEDI dataset (LT-EDI shared task), covering native script, romanized,
-and code-mixed text. DSCI-601 capstone project.
+and code-mixed text. DSCI-601/602 capstone project.
 
 ---
 
@@ -400,7 +400,7 @@ MIT License.
 
 ## Authors
 
-**Anjana Kopparthi** — DSCI-601, Rochester Institute of Technology.
+**Anjana Kopparthi** — DSCI-601/602, Rochester Institute of Technology.
 
 ## Citation
 
